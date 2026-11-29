@@ -36,7 +36,7 @@ function loginGate(err) {
 function admLogin() { var m = ($('#lgm').value || '').trim(), pw = $('#lgp').value || ''; if (!m || !pw) return toast('E-Mail und Passwort eingeben.', true); authSignIn(m, pw).then(function () { start(); }).catch(function (e) { loginGate(e.message || 'Anmeldung fehlgeschlagen.'); }); }
 function admLogout() { authSignOut(); loginGate(); }
 function gate(msg) { $('#main').innerHTML = '<div class="card"><h2>Admin</h2><p>' + esc(msg) + '</p><a class="btn" href="./">Zum Spiel</a> <button class="btn" onclick="admLogout()">Anderes Konto</button></div>'; }
-function nav(k) { SECTION = k; document.querySelectorAll('nav button').forEach(function (b) { b.classList.toggle('on', b.dataset.k === k); }); ({ over: showOver, fb: showFb, img: showImg, lig: showLig, inv: showInv, key: showKeys, cfg: showCfg, bal: showBal, ev: showEv, fl: showFl, inj: showInj, platz: showPlatz })[k](); }
+function nav(k) { SECTION = k; document.querySelectorAll('nav button').forEach(function (b) { b.classList.toggle('on', b.dataset.k === k); }); ({ over: showOver, fb: showFb, img: showImg, lig: showLig, inv: showInv, key: showKeys, cfg: showCfg, bal: showBal, ev: showEv, fl: showFl, inj: showInj, platz: showPlatz, rew: showRew })[k](); }
 
 /* ---------- Übersicht */
 function showOver() {
@@ -70,7 +70,7 @@ function loadMap() { return fetch(SB.url + '/rest/v1/media?select=key,path,updat
 function showImg(keep) {
   var y = keep ? window.scrollY : 0;
   if (!keep) $('#main').innerHTML = '<div class="spin"></div>';
-  Promise.all([loadMap(), rest('game_config?select=value&key=eq.bgDefault').then(function (r) { BGDEF = r && r[0] ? r[0].value : ''; }).catch(function () {})]).then(function () {
+  Promise.all([loadMap(), loadSizes(), rest('game_config?select=value&key=eq.bgDefault').then(function (r) { BGDEF = r && r[0] ? r[0].value : ''; }).catch(function () {})]).then(function () {
     var ab = function (L) { return L.slice().sort(function (a, b) { return String(a[1] || a[0]).localeCompare(String(b[1] || b[0]), 'de', { sensitivity: 'base' }); }); };
     var grp = function (title, g, list, note) { list = ab(list); return fold(title, list.length, (note ? '<p class="muted">' + note + '</p>' : '') + '<div class="grid">' + list.map(function (x) { return slot(g + '.' + x[0], x[1]); }).join('') + '</div>'); };
     var items = (D0.itemList || []).map(function (it) { return [it.id, it.name + ' (' + it.cat + ')']; });
@@ -78,7 +78,7 @@ function showImg(keep) {
     var shop = (MGR.SHOP || []).map(function (s) { return [s[0], s[2] + ' (' + s[1] + ')']; });
     var stad = Object.keys(MAP).filter(function (k) { return k.indexOf('stad.') === 0; }).map(function (k) { return [k.slice(5), k.slice(5)]; });
     $('#main').innerHTML =
-      '<div class="card"><p class="muted">Klick auf ein Feld oder zieh ein Bild aus deinem Ordner direkt darauf, um es hochzuladen oder zu ersetzen. Bilder werden automatisch verkleinert und als WebP gespeichert (Hintergründe max. 1920 px, kleine Bilder max. 900 px). Änderungen sind sofort im Spiel sichtbar (Seite neu laden).</p>' + (function () { var n = Object.keys(MAP).filter(function (k) { return !/\.(webp|gif)$/i.test(MAP[k].path); }).length; return n ? '<p><button class="btn" id="optb" onclick="optimizeAll()">⚡ ' + n + ' ältere Bilder optimieren (schnelleres Laden)</button></p>' : '<p class="muted">✓ Alle Bilder sind optimiert.</p>'; })() + '</div>' +
+      '<div class="card"><p class="muted">Klick auf ein Feld oder zieh ein Bild aus deinem Ordner direkt darauf, um es hochzuladen oder zu ersetzen. Bilder werden automatisch verkleinert und als WebP gespeichert (Hintergründe max. 1920 px, kleine Bilder max. 900 px). Änderungen sind sofort im Spiel sichtbar (Seite neu laden).</p>' + (function () { var n = Object.keys(MAP).filter(optNeed).length; return n ? '<p><button class="btn" id="optb" onclick="optimizeAll()">⚡ ' + n + ' ältere Bilder optimieren (schnelleres Laden)</button></p>' : '<p class="muted">✓ Alle Bilder sind optimiert.</p>'; })() + '</div>' +
       grp('Titel- & Popup-Bilder', 'bg', BG) +
       grp('Maskottchen', 'masc', MASC, 'Quadratisch sieht am besten aus.') + grp('Scouting-Tools', 'scout', SCOUT) + grp('Fan-Aktionen', 'fans', FANS) +
       grp('Ausbau & Erweiterungen', 'ausbau', items) + grp('Trainingslager', 'camp', camps) + grp('Academy – Internationale Camps', 'ycamp', [['es', 'Spanien'], ['pt', 'Portugal'], ['nl', 'Niederlande'], ['fr', 'Frankreich'], ['br', 'Brasilien'], ['ar', 'Argentinien'], ['uy', 'Uruguay'], ['co', 'Kolumbien'], ['gh', 'Ghana'], ['sn', 'Senegal'], ['ng', 'Nigeria'], ['ci', 'Elfenbeinküste'], ['jp', 'Japan'], ['kr', 'Südkorea'], ['us', 'USA'], ['mx', 'Mexiko']], 'Titelbild im Camp-Fenster (Querformat).') + grp('Privat-Shop', 'priv', shop) +
@@ -115,17 +115,21 @@ document.addEventListener('drop', function (e) {
 window.addEventListener('dragover', function (e) { e.preventDefault(); }); window.addEventListener('drop', function (e) { e.preventDefault(); });
 // Verkleinern (GIFs bleiben unverändert, damit die Animation erhalten bleibt)
 function maxFor(key) { return /^(bg|hintergrund|kauf|verkauf|verl|rel)\./.test(key) ? 1920 : 900; }
+// Dateigrößen aus dem Speicher holen, damit nur Bilder optimiert werden, die es wirklich nötig haben
+var SIZE = {};
+function loadSizes() { return ensureFresh().then(function () { return fetch(SB.url + '/storage/v1/object/list/media', { method: 'POST', headers: { apikey: SB.key, Authorization: 'Bearer ' + SESSION.access_token, 'Content-Type': 'application/json' }, body: JSON.stringify({ prefix: '', limit: 2000, offset: 0 }) }); }).then(function (r) { return r.ok ? r.json() : []; }).then(function (L) { SIZE = {}; (L || []).forEach(function (o) { if (o && o.name) SIZE[o.name] = (o.metadata && o.metadata.size) || 0; }); }).catch(function () { }); }
+function optNeed(k) { var p = MAP[k] && MAP[k].path; if (!p || /\.gif$/i.test(p)) return false; var z = SIZE[p]; if (z == null) return !/\.(webp|jpe?g)$/i.test(p); return z > 350 * 1024 || /\.png$/i.test(p) && z > 150 * 1024; }
 function optimizeAll() {
   // alle Bilder außer GIFs prüfen: neu speichern, wenn es kein WebP ist oder die Datei größer als 300 KB ist
-  var ks = Object.keys(MAP).filter(function (k) { return !/\.gif$/i.test(MAP[k].path); }), i = 0, done = 0, skip = 0, fail = 0, saved = 0, b = $('#optb');
+  var ks = Object.keys(MAP).filter(optNeed), i = 0, done = 0, skip = 0, fail = 0, saved = 0, b = $('#optb');
   if (!ks.length) return toast('Keine Bilder zum Optimieren gefunden.');
   if (b) b.disabled = true;
   var next = function () {
     if (i >= ks.length) { if (b) { b.disabled = false; b.textContent = '🪄 Bilder optimieren'; } toast('Fertig: ' + done + ' optimiert' + (saved ? ' (−' + Math.round(saved / 1024) + ' KB)' : '') + ', ' + skip + ' waren schon klein' + (fail ? ', ' + fail + ' fehlgeschlagen' : '') + ' ✓', fail > 0 && !done); return showImg(true); }
     var k = ks[i++]; if (b) b.textContent = '⏳ Prüfe ' + i + ' / ' + ks.length + ' …';
     fetch(mediaUrl(MAP[k].path) + (mediaUrl(MAP[k].path).indexOf('?') < 0 ? '?' : '&') + 'o=' + Date.now(), { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('Laden fehlgeschlagen'); return r.blob(); }).then(function (bl) {
-      if (/\.webp$/i.test(MAP[k].path) && bl.size <= 300 * 1024) { skip++; return; }
-      var f = bl.type ? bl : new Blob([bl], { type: 'image/jpeg' }); return shrink(f, maxFor(k)).then(function (o) { if (o.blob.size >= bl.size && /\.webp$/i.test(MAP[k].path)) { skip++; return; } saved += Math.max(0, bl.size - o.blob.size); done++; return upload(k, bl, true); });
+      if (bl.size <= 350 * 1024 && !/\.png$/i.test(MAP[k].path)) { skip++; return; }
+      var f = bl.type ? bl : new Blob([bl], { type: 'image/jpeg' }); return shrink(f, maxFor(k)).then(function (o) { if (o.blob.size >= bl.size * 0.95) { skip++; return; } saved += Math.max(0, bl.size - o.blob.size); done++; return upload(k, bl, true).then(function () { SIZE[MAP[k].path] = o.blob.size; }); });
     }).then(next, function (e) { fail++; console.warn('Optimieren', k, e); next(); });
   };
   next();
@@ -144,8 +148,11 @@ function shrink(file, max) {
         try { c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); } catch (e) { return rej(new Error('Bild konnte nicht verarbeitet werden.')); }
         c.toBlob(function (b) {
           if (!b) return rej(new Error('Bild konnte nicht gelesen werden.'));
-          var ty = b.type || 'image/webp'; if (ty === 'image/png' && b.size > 2e6) return c.toBlob(function (j) { if (j && j.size < 4.5e6) res({ blob: j, ext: 'jpg', type: 'image/jpeg' }); else step(); }, 'image/jpeg', t[1]);
-          if (b.size > 4.5e6) return step();
+          var ty = b.type || 'image/webp';
+          // Safari/iPad kann kein WebP erzeugen und liefert dann ein großes PNG – ohne Transparenz nehmen wir stattdessen JPEG
+          if (ty !== 'image/webp') { var alpha = false; try { var d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; for (var q = 3; q < d.length; q += 16) if (d[q] < 250) { alpha = true; break; } } catch (e) { }
+            if (!alpha || b.size > 2e6) return c.toBlob(function (j) { if (!j) return step(); if (j.size > 4.5e6 || (j.size > 450 * 1024 && k < tries.length)) return step(); res({ blob: j, ext: 'jpg', type: 'image/jpeg' }); }, 'image/jpeg', t[1]); }
+          if (b.size > 4.5e6 || (b.size > 450 * 1024 && k < tries.length)) return step();
           res({ blob: b, ext: ty === 'image/png' ? 'png' : ty === 'image/jpeg' ? 'jpg' : 'webp', type: ty });
         }, 'image/webp', t[1]);
       };
@@ -411,6 +418,23 @@ function flSave() { var v = ($('#fl_tx').value || '').trim(); var p = !v || v ==
 /* ---------- Verletzungen: Katalog (Name, Häufigkeit, Ausfallspanne, Arzt) – Schlüssel „inj“ in game_config */
 var INJA = null;
 // Platzierungsprämien vom Verband: je Liga ein Betrag pro Tabellenplatz (Standard ab Regionalliga, darunter 0 €)
+// Belohnungen: wann gibt es Joker, Sterne und Manager Coins – Anzahl änderbar, dazu regelmäßige Belohnungen
+var RWED = null;
+function showRew() {
+  $('#main').innerHTML = '<div class="spin"></div>';
+  cfgLoad().then(function () { var R0 = CFI.rewards || { def: {}, src: {}, reg: [] }; RWED = { src: JSON.parse(JSON.stringify(R0.src || {})), reg: JSON.parse(JSON.stringify(R0.reg || [])) }; rewDraw(R0.def || {}); })
+    .catch(function (e) { $('#main').innerHTML = '<div class="card">Fehler: ' + esc(e.message) + '</div>'; });
+}
+function rewDraw(DEF) { DEF = DEF || (CFI.rewards || {}).def || {};
+  var inp = function (k, f, d) { var v = (RWED.src[k] || {})[f]; return '<input type="number" step="' + (f === 'h' ? '0.5' : '1') + '" min="0" style="width:70px" placeholder="' + d + '" value="' + (v == null ? '' : v) + '" oninput="rewSet(\'' + k + '\',\'' + f + '\',this.value)">'; };
+  var rows = Object.keys(DEF).map(function (k) { var d = DEF[k]; return '<tr><td>' + esc(d[0]) + '</td><td>' + inp(k, 'j', d[1]) + '</td><td>' + inp(k, 'h', d[2]) + '</td><td>' + inp(k, 'c', d[3]) + '</td></tr>'; }).join('');
+  var W = [['woche', 'Jede Woche (montags)'], ['monat', 'Jeden Monat (am 1.)'], ['saison', 'Zum Saisonstart (1. Juli)'], ['datum', 'An einem Datum (Spieldatum)'], ['level', 'Beim Erreichen von Level']];
+  var reg = RWED.reg.map(function (r, i) { return '<tr><td><input value="' + esc(r.n || '') + '" placeholder="Name, z. B. Wochenbonus" oninput="RWED.reg[' + i + '].n=this.value" style="width:160px"></td><td><select onchange="RWED.reg[' + i + '].when=this.value;rewDraw()">' + W.map(function (w) { return '<option value="' + w[0] + '"' + (r.when === w[0] ? ' selected' : '') + '>' + w[1] + '</option>'; }).join('') + '</select>' + (r.when === 'datum' ? ' <input type="date" value="' + esc(r.date || '') + '" oninput="RWED.reg[' + i + '].date=this.value">' : r.when === 'level' ? ' <input type="number" min="1" style="width:60px" value="' + (r.lvl || 1) + '" oninput="RWED.reg[' + i + '].lvl=+this.value">' : '') + '</td><td><input type="number" min="0" style="width:60px" value="' + (r.j || 0) + '" oninput="RWED.reg[' + i + '].j=+this.value"></td><td><input type="number" min="0" step="0.5" style="width:60px" value="' + (r.h || 0) + '" oninput="RWED.reg[' + i + '].h=+this.value"></td><td><input type="number" min="0" style="width:60px" value="' + (r.c || 0) + '" oninput="RWED.reg[' + i + '].c=+this.value"></td><td><label><input type="checkbox"' + (r.off ? '' : ' checked') + ' onchange="RWED.reg[' + i + '].off=!this.checked"> aktiv</label></td><td><button class="btn ghost" onclick="RWED.reg.splice(' + i + ',1);rewDraw()">✕</button></td></tr>'; }).join('');
+  $('#main').innerHTML = '<div class="card"><h3>🎁 Belohnungen</h3><p class="muted" style="font-size:12px">Wann es Joker, Sterne (0,5 = halber Stern) und Manager Coins gibt. Leeres Feld = Standardwert (grau). Änderungen gelten ab sofort für alle Spielstände.</p><table class="tbl"><tr><th>Anlass</th><th>🃏 Joker</th><th>⭐ Sterne</th><th>🪙 Coins</th></tr>' + rows + '</table>' +
+    '<p class="muted" style="font-size:11px;margin-top:8px">Außerdem: Belohnungen bei Events (im Reiter Events je Event einstellbar), Missionen, die Fähigkeit „Legende“ (1 Joker pro Monat) und das Stern-System der Saison (Ziele erreicht).</p></div>' +
+    '<div class="card"><h3>🔁 Regelmäßige Belohnungen</h3><p class="muted" style="font-size:12px">Jeder Spielstand bekommt sie einmal pro Zeitraum, mit einer kurzen Mail.</p><table class="tbl"><tr><th>Name</th><th>Wann</th><th>🃏</th><th>⭐</th><th>🪙</th><th></th><th></th></tr>' + (reg || '<tr><td colspan="7" class="muted">Noch keine.</td></tr>') + '</table><div class="row" style="gap:8px;margin-top:10px"><button class="btn ghost" onclick="RWED.reg.push({id:\'r\'+Date.now(),n:\'\',when:\'woche\',j:0,h:0,c:1});rewDraw()">＋ Regelmäßige Belohnung</button><button class="btn" onclick="cfgPut(\'rewards\',RWED)">Alles speichern</button></div></div>';
+}
+function rewSet(k, f, v) { RWED.src[k] = RWED.src[k] || {}; if (v === '' || isNaN(+v)) delete RWED.src[k][f]; else RWED.src[k][f] = Math.max(0, +v); }
 function showPlatz() {
   $('#main').innerHTML = '<div class="spin"></div>';
   cfgLoad().then(function () { var P = CFI.platz || {}, lv = (CFI.lv || []).slice().sort(function (a, b) { return a.l - b.l; });

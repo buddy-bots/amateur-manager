@@ -585,7 +585,7 @@ function tKader() {
 }
 function minsBox() {
   var L = V.players.filter(function (p) { return !(p.loan && p.loan.to) && !p.self; }); if (!L.some(function (p) { return (p.mins || 0) > 0; })) return ''; L = L.sort(function (a, b) { return (a.mins || 0) - (b.mins || 0); }).slice(0, 3);
-  return '<div class="box sm1"><h3>⏱️ Wenigste Spielminuten</h3>' + L.map(function (p) { return plRow1(p, '', '<span class="row" style="gap:5px">' + strBox(p.str) + (p.mins || 0) + ' Min.</span>'); }).join('') + '</div>';
+  return '<div class="box sm1"><h3>⏱️ Wenigste Spielminuten</h3>' + L.map(function (p) { return '<div class="row sp" style="padding:6px 0;border-top:1px solid var(--linie);cursor:pointer;gap:6px" onclick="playerPop(' + p.id + ')"><div class="row" style="min-width:0;gap:6px"><span class="pb ' + p.pos + '">' + p.pos + '</span><b class="small" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(p.n) + '</b></div><span class="row" style="gap:6px;flex:none">' + strBox(p.str) + '<span class="xs muted" style="min-width:52px;text-align:right">' + num(p.mins || 0) + ' Min.</span></span></div>'; }).join('') + '</div>';
 }
 function impBox() {
   var L = V.players.filter(function (p) { return p.dStr > 0; }).sort(function (a, b) { return b.dStr - a.dStr; }).slice(0, 5);
@@ -1264,7 +1264,7 @@ function ytBtns(T, y, big) { var c = big ? 'sm' : 'icb', o = '', B = function (i
   o += B('⬆️', 'Mitspielen', u16 || T.upUsed || y.up, y.up, 'act(\'ytUp\',{k:\'' + T.k + '\',id:' + y.id + '})', u16 ? 'Bei der Ersten mitspielen – erst ab 16' : 'Diese Woche bei der ersten Mannschaft mitspielen');
   o += B('✍️', 'Vertrag', u16, false, 'if(confirm(\'' + esc(y.n).replace(/'/g, '') + ' einen Vertrag für die erste Mannschaft geben?\'))act(\'ytSign\',{k:\'' + T.k + '\',id:' + y.id + '})', u16 ? 'Vertrag – erst ab 16' : 'Vertrag für die erste Mannschaft');
   return '<span class="row" style="gap:4px;justify-content:flex-end;flex-wrap:nowrap">' + o + '</span>'; }
-function ytStr(y) { var g = (y.soloG || 0) + (y.mtG || 0); return '<span class="ytsb">' + strBox(y.str) + (g ? '<em>+' + String(Math.round(g * 100) / 100).replace('.', ',') + '</em>' : '') + '</span>'; }
+function ytStr(y) { var g = (y.soloG || 0) + (y.mtG || 0); return '<span class="ytsb"><em' + (g ? '' : ' class="nil"') + '>' + (g ? '+' + String(Math.round(g * 100) / 100).replace('.', ',') : '') + '</em>' + strBox(y.str) + '</span>'; }
 function tYTeams() {
   var YT = V.yt || [], YB = {}; V.youth.forEach(function (y) { YB[y.id] = y; });
   var mid = '<div class="box"><h3>🧒 Unsere Jugend</h3>' + (YT.length ? YT.map(function (T) {

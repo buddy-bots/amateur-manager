@@ -1568,9 +1568,14 @@ var MGR = (function () {
       if (v != null) { t.s = Math.round(v * 10) / 10; t.b = t.s; }
     });
   }
+  // Talente richten sich nach der Ligaklasse und dem Ausbau der Academy – nicht nach der Stärke der eigenen Stars
+  function ytRef(S, D, e) { e = e || eff(S, D); var m = lvMid(D, S.lvl) + Math.min(10, e.youthq || 0) * 0.6; return S.players && S.players.length ? Math.min(xiAvg(S, D), m) : m; }
+  function ytCal(S, D) { if (S.ytCal || !S.yt) return; S.ytCal = 1; var ref = ytRef(S, D);
+    var fix = function (y) { if (!y || y.str == null) return; var cap = ref + 4 - Math.max(0, 18 - (y.age || 18)) * 2.2; if (y.str <= cap) return; var nw = Math.round((cap + (y.str - cap) * 0.3) * 10) / 10, d = y.str - nw; y.str = nw; if (y.pot) y.pot = Math.max(nw, Math.round((y.pot - d) * 10) / 10); if (y.s0 != null) y.s0 = Math.min(y.s0, nw); };
+    Object.keys(S.yt).forEach(function (k) { ((S.yt[k] || {}).sq || []).forEach(fix); }); (S.youth || []).forEach(fix); }
   function newYouth(S, D, bonus) {
     var e = eff(S, D); var lv = D.lv[Math.min(D.maxLvl, S.lvl + 1)];
-    var ref = S.players && S.players.length ? xiAvg(S, D) : lvMid(D, S.lvl); var cool = R() < 0.28 + (e.youthq || 0) * 0.03;
+    var ref = ytRef(S, D, e); var cool = R() < 0.28 + (e.youthq || 0) * 0.03;
     var p = newPlayer(S, D, { age: rint(15, 18), str: clamp((cool ? ref - rnd(0, 4.5) : ref - rnd(6, 15)) + (e.youthq || 0) * 0.5, 1, 90), talBonus: bonus || e.tal > 0 || e.youthq >= 4, pos: pick(['TW', 'AB', 'AB', 'MF', 'MF', 'MF', 'ST', 'ST']) });
     p.tal = cool ? talRare(pick([3, 3.5, 3.5, 4, 4, 4.5, 5])) : clamp(pick([1, 1.5, 2, 2, 2.5, 3, 3.5]) + (e.tal > 0 && R() < 0.3 ? 1 : 0), 1, 5);
     p.pot = potOf(p.str, p.age, p.tal); p.youth = true; p.bday = ('0' + rint(1, 12)).slice(-2) + '-' + ('0' + rint(1, 28)).slice(-2);
@@ -2069,7 +2074,7 @@ var MGR = (function () {
     var xi = currentXI(S); var ms = teamStr(S, D, o.home === true); var os = oppS(o.opp) + gauss() * 1.2 + (o.home === false ? 1.0 : 0) - clamp(((o.opp.l || S.lvl) - S.lvl) * 1.6, -8, 8);
     os -= svwEdge(S, ms, os, o);
     var st = FSTYLE[S.lineup.form] || [1, 1]; var e = eff(S, D);
-    if (o.comp !== 'test' && R() < 0.04) os -= 1.5; var dd = clamp(ms - os, -20, 20); var lf = 1.2 * Math.exp(0.075 * dd) * st[0], la = 1.2 * Math.exp(-0.075 * dd) * st[1];
+    if (o.comp !== 'test' && R() < 0.04) os -= 1.5; var dd = clamp(ms - os, -20, 20); var lf = 1.2 * Math.exp(0.075 * dd) * st[0], la = 1.2 * Math.exp(-0.075 * dd) * st[1]; SCREF = os; var sbF = starBoost(xi, os); lf *= 1 + sbF.a; la *= 1 - sbF.d;
     if (o.home === true) { lf *= 1.05; la *= 0.95; } else if (o.home === false) { lf *= 0.95; la *= 1.05; }
     lf *= 1 + bon(S, 'att') + (o.home === false ? bon(S, 'attAway') : 0); lf += bon(S, 'late') + bon(S, 'early'); la *= Math.max(0.6, 1 - bon(S, 'def') - bon(S, 'gk') - bon(S, 'defLate') * 0.15 - (o.home === true ? bon(S, 'defHome') : 0));
     var gf = poisson(lf), ga = poisson(la); if (gf - ga > 3) gf = ga + 3 + Math.floor((gf - ga - 3) / 2); if (ga - gf > 3) ga = gf + 3 + Math.floor((ga - gf - 3) / 2); var on = xi.filter(Boolean);
@@ -2109,7 +2114,7 @@ var MGR = (function () {
   var ZWB = { TW: 2, IV: 14, RV: 12, LV: 12, DM: 13, ZM: 11, LM: 10, RM: 10, OM: 9, LA: 10, RA: 10, ST: 12 }, PQA = { TW: -8, IV: 4, RV: 0, LV: 0, DM: 3, ZM: 2, LM: -1, RM: -1, OM: -2, LA: -3, RA: -3, ST: -6 };
   function rateP(p, x, ms, os, gf, ga, tp) { var f = Math.min(1, (x.min || 90) / 90), dp = p.dp, n = Math.max(dp === 'TW' ? 0 : 1, Math.round((ZWB[dp] || 11) * f * rnd(0.7, 1.3))), wr = clamp(0.5 + (p.str - os) * 0.012 + gauss() * 0.09, 0.15, 0.9), won = Math.round(n * wr), pq = Math.round(clamp((tp || 72) + (p.str - ms) * 0.4 + (PQA[dp] || 0) + gauss() * 4, 40, 97));
     x.zw = won; x.zwn = n; x.pq = pq;
-    var g = 3.5 - (gf - ga) * 0.22 - (n ? (won / n - 0.5) * 2.6 : 0) - (pq - (tp || 72)) * 0.025 - x.g * 0.65 - x.a * 0.38 + gauss() * 0.3;
+    var g = 3.5 - clamp(p.str - os, -15, 25) * 0.022 - (gf - ga) * 0.22 - (n ? (won / n - 0.5) * 2.6 : 0) - (pq - (tp || 72)) * 0.025 - x.g * 0.65 - x.a * 0.38 + gauss() * 0.3;
     if (dp === 'TW') g += -(x.sv || 0) * 0.13 + ga * 0.28 - (ga === 0 ? 0.35 : 0); else if (GRP[dp] === 'AB') g += ga * 0.14 - (ga === 0 ? 0.25 : 0);
     if (f < 0.25) g = 3.5 + (g - 3.5) * 0.5; return clamp(g, 1, 6); }
   function devPerGame(grade) { var pts = [[1, DEVR.top], [1.5, DEVR.top], [3, DEVR.avg * 2.5], [3.5, DEVR.avg], [4.5, (DEVR.low) * 0.4], [6, DEVR.low]]; for (var i = 1; i < pts.length; i++) if (grade <= pts[i][0]) { var a = pts[i - 1], b = pts[i], t = (grade - a[0]) / (b[0] - a[0] || 1); return a[1] + (b[1] - a[1]) * t; } return DEVR.low; }
@@ -2274,8 +2279,13 @@ var MGR = (function () {
     L.mom.push(Math.round(clamp(thr / Math.max(1, n) * 140, -100, 100)));
   }
   function liveScorer(S, on, w) { var c = on.filter(Boolean); return c.length ? wpick(c, function (p) { return w[p.dp] * (w === AW ? asW(p) : scW(p)); }) : null; }
-  function scW(p) { var k = skillsOf(p); return p.str * 0.45 + k.sch * 0.4 + k.kop * 0.15; }
-  function asW(p) { var k = skillsOf(p); return (p.str * 0.5 + k.pas * 0.3 + k.fla * 0.2) * (skTraits(p).pers === 2 ? 1.3 : 1); }
+  // Wer deutlich über dem Niveau der Gegner liegt, entscheidet Spiele: Tor- und Vorlagengewicht steigt exponentiell mit dem Vorsprung
+  var SCREF = 0;
+  function exF(p) { return SCREF ? Math.exp(clamp(p.str - SCREF, -10, 28) * 0.02) : 1; }
+  function scW(p) { var k = skillsOf(p); return (p.str * 0.45 + k.sch * 0.4 + k.kop * 0.15) * exF(p); }
+  function asW(p) { var k = skillsOf(p); return (p.str * 0.5 + k.pas * 0.3 + k.fla * 0.2) * (skTraits(p).pers === 2 ? 1.3 : 1) * Math.sqrt(exF(p)); }
+  // Star-Effekt auf die Torchancen: Vorsprung einzelner Spieler über dem Gegner-Niveau (ab +4) zählt extra – vorne stark, hinten etwas
+  function starBoost(on, os) { var a = 0, d = 0; on.forEach(function (p) { if (!p) return; var ex = Math.max(0, p.str - os - 4), g = p.dp === 'TW' ? 'TW' : GRP[p.dp]; if (!ex) return; if (g === "ST") a += ex * 0.012; else if (g === 'MF') { a += ex * 0.011; d += ex * 0.004; } else if (g === 'AB') d += ex * 0.009; else d += ex * 0.012; }); return { a: Math.min(0.9, a), d: Math.min(0.45, d) }; }
   // Fitness während des Live-Spiels: sinkt mit den gespielten Minuten (wie später nach dem Spiel verbucht)
   function liveFitNow(S, p) { var L = S.live, st = L && L.st && L.st[p.id]; if (!st) return p.fit; var mins = Math.max(0, (L.min || 0) - (st.from || 0)); return clamp(p.fit - 22 * mins / 90 * (p.age >= 31 ? 1.1 : 1) * (L.wx && L.wx.heat ? 1.25 : 1), 15, 100); }
   function liveMinute(S, D) {
@@ -2283,7 +2293,7 @@ var MGR = (function () {
     var on = liveOn(S); var ms = liveStr(S, D); var os = L.os;
     var st = FSTYLE[S.lineup.form] || [1, 1]; var hf = L.home === true ? 1.05 : L.home === false ? 0.95 : 1;
     var men = on.filter(Boolean).length, slF = FORMS[S.lineup.form], gapF = 1, gapA = 1; on.forEach(function (p, i) { if (p) return; var g = slF[i] === 'TW' ? 'TW' : GRP[slF[i]]; gapF *= { TW: 0.96, AB: 0.95, MF: 0.88, ST: 0.8 }[g] || 0.9; gapA *= { TW: 1.6, AB: 1.22, MF: 1.1, ST: 1.03 }[g] || 1.1; }); var redF = 1 / Math.pow(0.88, L.oppRed || 0);
-    var dd = clamp(ms - os, -20, 20); var lf = 1.2 * Math.exp(0.075 * dd) * st[0] * hf * redF * gapF / 90, la = 1.2 * Math.exp(-0.075 * dd) * st[1] * (2 - hf) / redF * gapA / 90;
+    var dd = clamp(ms - os, -20, 20); var lf = 1.2 * Math.exp(0.075 * dd) * st[0] * hf * redF * gapF / 90, la = 1.2 * Math.exp(-0.075 * dd) * st[1] * (2 - hf) / redF * gapA / 90; SCREF = os; var sbL = starBoost(on, os); lf *= 1 + sbL.a; la *= 1 - sbL.d;
     if (L.gf - L.ga >= 3) { lf *= 0.55; la *= 1.15; } else if (L.ga - L.gf >= 3) { la *= 0.55; lf *= 1.15; }
     lf *= 1 + bon(S, 'att') + (L.home === false ? bon(S, 'attAway') : 0); la *= Math.max(0.6, 1 - bon(S, 'def') - bon(S, 'gk') - (L.home === true ? bon(S, 'defHome') : 0) - (L.min >= 80 ? bon(S, 'defLate') : 0)); if (L.min >= 88 && L.half === 2) lf += bon(S, 'late') / 3; if (L.min <= 10 && L.half === 1) lf += bon(S, 'early') / 10;
     var tw = on.filter(function (p) { return p && p.dp === 'TW'; })[0] || null;
@@ -3089,7 +3099,7 @@ var MGR = (function () {
       return { id: e.id, title: e.title, body: e.body || '', task: e.task, tname: (GEV_TASKS[e.task] || [0, 0, e.task])[2], target: goal, have: Math.min(have, goal), st: st, starts: e.starts_at, ends: e.ends_at, tiers: T.map(function (t, i) { return { i: i, at: +t.at, xp: +t.xp || 0, cash: +t.cash || 0, jk: +t.jk || 0, hs: +t.hs || 0, fol: +t.fol || 0, done: have >= +t.at, claimed: !!(cl[e.id] && cl[e.id][i]) }; }) }; }); }
   function act(S, D, a, p) {
     migratePos(S); S.weekNeed = null; itPool(S);
-    migrate(S);
+    migrate(S); try { ytCal(S, D); } catch (eY) { }
     p = p || {}; S.reports = []; var info = null, reveal = null; try { gevSync(S, D); } catch (eG) {}
     if (S.fired && a !== 'noop') err('Du wurdest entlassen. Starte ein neues Spiel.');
     switch (a) {
@@ -4456,7 +4466,7 @@ var STOCKS = [['MAST', 'Mainstahl AG', 23.02, 0.03, '#009999'], ['VESP', 'Vega S
 
   function view(S, D) {
     migratePos(S); S.weekNeed = null; itPool(S);
-    migrate(S);
+    migrate(S); try { ytCal(S, D); } catch (eY) { }
     var L = D.lv[S.lvl], e = eff(S, D);
     var xi = currentXI(S); var slots = FORMS[S.lineup.form]; if (S.lineup.xi && !S.live) { xi = slots.map(function (sl, i) { var q = S.players.filter(function (z) { return z.id === S.lineup.xi[i]; })[0]; return outOk(q) ? q : null; }); }
     var tab = table(S); var me = tab.filter(function (r) { return r.svw; })[0];

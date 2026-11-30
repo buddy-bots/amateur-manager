@@ -48,7 +48,7 @@ function barC(v) { return v >= 70 ? 'var(--g)' : v >= 45 ? 'var(--y)' : v >= 25 
 function bar(v, max, col) { var p = Math.max(0, Math.min(100, v / (max || 100) * 100)); return '<div class="bar"><i style="width:' + p + '%;background:' + (col || barC(p)) + '"></i></div>'; }
 function lvCol(l) { return l <= 5 ? 'var(--o)' : l <= 14 ? 'var(--y)' : 'var(--g)'; }
 var TOASTQUIET = /(^Getauscht|^Eingewechselt in die Elf|auf die Tribüne|auf die Bank|von der Bank|Bank gesetzt|Tribüne gesetzt|Aufstellung gespeichert|Position getauscht|eingeteilt)/i;
-function toast(t, err, title) {
+function toast(t, err, title) { if (err) { try { hap("err"); } catch (e) { } }
   t = String(t || ''); if (!t || (!err && TOASTQUIET.test(t))) return;
   var st = document.getElementById('tstack'); if (!st) { st = document.createElement('div'); st.id = 'tstack'; document.body.appendChild(st); }
   var el = document.createElement('div'); el.className = 'wat' + (err ? ' err' : ''); var d = new Date(), hm = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
@@ -68,8 +68,9 @@ function loading(on) { var el = $('#ld'); if (on && !el) { el = document.createE
 /* Sounds */
 var audio = null;
 function ac() { try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); return audio; } catch (e) { return null; } }
-function beep(f, d, t, v, at) { var a = ac(); if (!a) return; try { var o = a.createOscillator(), g = a.createGain(); var t0 = a.currentTime + (at || 0); o.type = t || 'sine'; o.frequency.setValueAtTime(f, t0); g.gain.setValueAtTime(v || .07, t0); g.gain.exponentialRampToValueAtTime(.0001, t0 + d); o.connect(g); g.connect(a.destination); o.start(t0); o.stop(t0 + d); } catch (e) {} }
-function noise(d, f1, f2, v, at) { var a = ac(); if (!a) return; try { var n = a.createBuffer(1, a.sampleRate * d, a.sampleRate), ch = n.getChannelData(0); for (var i = 0; i < ch.length; i++) ch[i] = (Math.random() * 2 - 1) * (1 - i / ch.length); var s = a.createBufferSource(); s.buffer = n; var bp = a.createBiquadFilter(); bp.type = 'bandpass'; var t0 = a.currentTime + (at || 0); bp.frequency.setValueAtTime(f1, t0); bp.frequency.exponentialRampToValueAtTime(f2, t0 + d); var g = a.createGain(); g.gain.value = v || .25; s.connect(bp); bp.connect(g); g.connect(a.destination); s.start(t0); } catch (e) {} }
+function sndOn() { try { return userSet().snd !== false; } catch (e) { return true; } }
+function beep(f, d, t, v, at) { if (!sndOn()) return; var a = ac(); if (!a) return; try { var o = a.createOscillator(), g = a.createGain(); var t0 = a.currentTime + (at || 0); o.type = t || 'sine'; o.frequency.setValueAtTime(f, t0); g.gain.setValueAtTime(v || .07, t0); g.gain.exponentialRampToValueAtTime(.0001, t0 + d); o.connect(g); g.connect(a.destination); o.start(t0); o.stop(t0 + d); } catch (e) {} }
+function noise(d, f1, f2, v, at) { if (!sndOn()) return; var a = ac(); if (!a) return; try { var n = a.createBuffer(1, a.sampleRate * d, a.sampleRate), ch = n.getChannelData(0); for (var i = 0; i < ch.length; i++) ch[i] = (Math.random() * 2 - 1) * (1 - i / ch.length); var s = a.createBufferSource(); s.buffer = n; var bp = a.createBiquadFilter(); bp.type = 'bandpass'; var t0 = a.currentTime + (at || 0); bp.frequency.setValueAtTime(f1, t0); bp.frequency.exponentialRampToValueAtTime(f2, t0 + d); var g = a.createGain(); g.gain.value = v || .25; s.connect(bp); bp.connect(g); g.connect(a.destination); s.start(t0); } catch (e) {} }
 var SND = {
   whistle: function () { beep(1900, .12, 'triangle'); beep(1900, .3, 'triangle', .07, .16); },
   goal: function () { beep(523, .15, 'square', .05); beep(659, .15, 'square', .05, .15); beep(784, .3, 'square', .05, .3); noise(1.2, 800, 400, .12, .1); },
@@ -84,6 +85,17 @@ var SND = {
   sign: function () { [523, 659, 784, 1047, 1319].forEach(function (f, i) { beep(f, .18, 'triangle', .1, i * .08); }); beep(1568, .45, 'sine', .09, .42); noise(.4, 3000, 900, .12, .4); },
   rewind: function () { for (var i = 0; i < 14; i++) beep(1400 - i * 70, .06, 'square', .04, i * .06); noise(.9, 3000, 300, .2); }
 };
+
+/* Haptik (nur Handy/Tablet): Android über die Vibrations-Schnittstelle, iPhone (ab iOS 18) über einen versteckten Schalter */
+var HAPP = { tap: 8, click: 8, goal: [40, 50, 40, 50, 140], whistle: [30, 60, 90], send: 15, swoosh: 12, mail: [15, 40, 15], level: [30, 40, 30, 40, 30, 40, 160], coin: [12, 30, 20], ding: 20, joker: [20, 30, 20, 30, 20, 30, 120], sign: [25, 40, 25, 40, 120], rewind: [10, 20, 10, 20, 10, 20, 10], err: [50, 40, 50], win: [60, 60, 60, 60, 220], lose: [180] };
+var HAPMOB = false; try { HAPMOB = matchMedia('(pointer:coarse)').matches; } catch (e) { }
+function hapOn() { try { return HAPMOB && userSet().hap !== false; } catch (e) { return false; } }
+var HAPIOS = null, HAPLAST = 0;
+function hap(k) { if (!hapOn()) return; var pt = HAPP[k] != null ? HAPP[k] : 10, now = Date.now(); if (k === 'tap' && now - HAPLAST < 60) return; HAPLAST = now;
+  try { if (navigator.vibrate) { navigator.vibrate(pt); return; } } catch (e) { }
+  try { if (!HAPIOS) { var l = document.createElement('label'); l.style.cssText = 'position:fixed;left:-99px;top:-99px;opacity:0;pointer-events:none'; l.innerHTML = '<input type="checkbox" switch>'; document.body.appendChild(l); HAPIOS = l; } var n = Array.isArray(pt) ? Math.ceil(pt.length / 2) : 1; for (var i = 0; i < Math.min(n, 4); i++) setTimeout(function () { HAPIOS.click(); }, i * 90); } catch (e) { } }
+Object.keys(SND).forEach(function (k) { var f = SND[k]; SND[k] = function () { try { hap(k); } catch (e) { } return f.apply(this, arguments); }; });
+document.addEventListener('pointerdown', function (e) { if (e.pointerType === 'mouse') return; var b = e.target && e.target.closest && e.target.closest('button,.mdlab,.icb,.slot,.subnav button'); if (b && !b.disabled) hap('tap'); }, { passive: true });
 
 /* ===================================================================== Popups */
 /* Mini-QR-Encoder (Byte-Modus, Fehlerkorrektur M) */

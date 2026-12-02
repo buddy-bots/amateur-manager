@@ -25,7 +25,7 @@ textarea,input{width:100%;box-sizing:border-box;background:#0b0f0a;color:#e9ede6
 </style></head><body>
 <header><h1>AMATEUR MANAGER · ADMIN</h1><nav><button data-k="over" onclick="nav('over')">Übersicht</button><button data-k="fb" onclick="nav('fb')">Feedback</button><button data-k="img" onclick="nav('img')">Bilder</button><button data-k="map" onclick="nav('map')">Karten</button><button data-k="lig" onclick="nav('lig')">Ligen</button><button data-k="inv" onclick="nav('inv')">Affiliate</button><button data-k="key" onclick="nav('key')">Keys</button><button data-k="cfg" onclick="nav('cfg')">Vorgaben</button><button data-k="bal" onclick="nav('bal')">Balancing</button><button data-k="ev" onclick="nav('ev')">Events</button><button data-k="fl" onclick="nav('fl')">Freundesliga</button><button data-k="inj" onclick="nav('inj')">Verletzungen</button><button data-k="platz" onclick="nav('platz')">Prämien</button><button data-k="rew" onclick="nav('rew')">Belohnungen</button></nav><span class="sp"></span><span class="muted" id="who"></span><a href="./">Zum Spiel</a><a href="#" onclick="admLogout();return false">Abmelden</a></header>
 <div id="main"><div class="spin"></div></div>
-<script src="engine.js?v=26.39.1"></script>
+<script src="engine.js?v=26.40.0"></script>
 <script>
 var LITE = !!(window.matchMedia && (matchMedia('(pointer:coarse)').matches || (navigator.maxTouchPoints > 0 && !matchMedia('(hover:hover)').matches))); if (LITE) document.documentElement.classList.add('lite');
 /* ===================================================================== Server-Anbindung (Supabase)
@@ -803,7 +803,7 @@ var MPOS = null, MCUR = 'campus';
 function showMap() { $('#main').innerHTML = '<div class="spin"></div>';
   cfgLoad().then(function () { MPOS = JSON.parse(JSON.stringify(CF.mapPos || {})); mapDraw(); }); }
 function mapDraw() { var M = MAPS[MCUR], P = MPOS[MCUR] = MPOS[MCUR] || {}, bgm = MAP['mapbg.' + MCUR], bgu = bgm ? mediaUrl(bgm.path) : '', n = M[1].length, cols = n <= 4 ? 2 : n <= 9 ? 3 : 4, rows = Math.ceil(n / cols);
-  var defP = function (j) { var r = Math.floor(j / cols), c = j % cols; return [16 + c * (68 / Math.max(1, cols - 1)) + (r % 2 ? 5 : -3), 26 + r * (58 / Math.max(1, rows - 1))]; };
+  var defP = function (j) { var w = -Math.PI / 2 + j / n * Math.PI * 2 + 0.3; return [Math.round((50 + Math.cos(w) * 34) * 10) / 10, Math.round((52 + Math.sin(w) * 31) * 10) / 10]; }; // Standard: im Kreis um den Platz
   $('#main').innerHTML = '<div class="card"><div class="row">' + Object.keys(MAPS).map(function (k) { return '<button class="btn' + (k === MCUR ? '' : ' ghost') + '" onclick="MCUR=\'' + k + '\';mapDraw()">' + MAPS[k][0] + '</button>'; }).join('') + '</div><p class="muted">1) Hintergrund hochladen (Querformat, mind. 1920 px breit, ohne Gebäude). 2) Gebäudebilder hochladen (freigestellt als PNG, gleiche Perspektive). Optional je Ausbaustufe: Schlüssel mit _1, _2, _3 (z. B. mapb.internat_2) über „Bild wählen“ unten. 3) Gebäude auf dem Hintergrund an ihren Platz ziehen, Größe mit dem Regler – dann Speichern.</p>' +
     '<div class="grid">' + slot('mapbg.' + MCUR, 'Hintergrund ' + M[0]) + M[1].map(function (b) { return slot('mapb.' + b[0], b[1]); }).join('') + '</div>' +
     '<div class="row" style="margin-top:8px"><input id="mpk" placeholder="z. B. internat_2"><button class="btn" onclick="var k=$(\'#mpk\').value.trim();if(k)pick(\'mapb.\'+k)">Bild für Ausbaustufe wählen</button></div></div>' +

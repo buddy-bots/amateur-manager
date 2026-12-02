@@ -1179,7 +1179,19 @@ function gBuild(t, P, a, sd) { var W = '#f2efe8', Wg = '#9fd2f2', R1 = '#c4523f'
     case 'depot': s = gPad(P, a * 0.9, a * 0.7, '#cdb88f') + gGable(function (x, y, z) { return P(x - a * 0.25, y - a * 0.2, z); }, a * 0.5, a * 0.4, 16, 9, '#e9e2d0', '#8a6a3a', { door: '#5b6470' }); s += gFlat(function (x, y, z) { return P(x + a * 0.55, y + a * 0.35, z); }, 7, 5, 7, '#f0c24b', '#e6b84a'); var ex1 = P(a * 0.55, a * 0.35, 7), ex2 = P(a * 0.2, a * 0.5, 18); s += '<line x1="' + ex1[0] + '" y1="' + ex1[1] + '" x2="' + ex2[0] + '" y2="' + ex2[1] + '" stroke="#e6b84a" stroke-width="3"/>'; [[-0.6, 0.55], [-0.4, 0.6]].forEach(function (c) { var p = P(c[0] * a, c[1] * a, 0); s += '<polygon points="' + (p[0] - 3) + ',' + p[1] + ' ' + (p[0] + 3) + ',' + p[1] + ' ' + p[0] + ',' + (p[1] - 8) + '" fill="#f08a3a"/>'; }); return s;
   }
   return gFlat(P, a * 0.7, a * 0.5, 20, W, R2, { win: Wg }); }
+// Gemalte Karte (Variante A): Hintergrundbild aus dem Admin, Gebäudebilder darauf an Positionen aus dem Admin; ohne Gebäudebild eine Glas-Kachel
+function imgMap(cfg, bgU) {
+  var objs = cfg.objs, n = objs.length, POS = ((cfgVal('mapPos') || {})[cfg.map]) || {}, cols = n <= 4 ? 2 : n <= 9 ? 3 : 4, rows = Math.ceil(n / cols), built = 0;
+  var defP = function (j) { var r = Math.floor(j / cols), c = j % cols; return [16 + c * (68 / Math.max(1, cols - 1)) + (r % 2 ? 5 : -3), 26 + r * (58 / Math.max(1, rows - 1))]; };
+  var o = '<div class="imap"><img class="imapbg" src="' + esc(bgU) + '" alt="">';
+  objs.forEach(function (q, j) { var st0 = cfg.state(q[0]), ps = POS[q[0]] || defP(j), sc = ps[2] || 1, bvv = cfg.bv ? cfg.bv(q[0]) : null, lv = bvv && bvv.lv ? bvv.lv : 0, bi = imgOf('mapb', q[0] + '_' + lv) || imgOf('mapb', q[0]), sub = cfg.sub(q[0], st0); if (st0 === 'on') built++;
+    var vis = bi && st0 !== 'off' && st0 !== 'lk' ? '<img class="imbi' + (st0 === 'bld' ? ' bld' : '') + '" src="' + esc(bi) + '" alt="">' : st0 === 'off' || st0 === 'lk' ? '<span class="imbp ' + st0 + '">' + (st0 === 'lk' ? '🔒' : '＋') + '</span>' : '<span class="imbt">' + (SCICO[q[2]] || '🏢') + '</span>';
+    o += '<button class="imb ' + st0 + (bi ? ' hasimg' : '') + '" style="left:' + ps[0] + '%;top:' + ps[1] + '%;--s:' + sc + '" onmouseenter="' + cfg.fn + '(\'' + q[0] + '\')" onclick="' + cfg.fn + '(\'' + q[0] + '\',1)">' + vis + '<span class="imbl"><b>' + esc(q[1]) + '</b>' + (lv ? '<i>' + lv + '</i>' : '') + '</span>' + (bvv && bvv.job ? '<span class="imbj"><u style="width:' + (bvv.job.wait ? 100 : bvv.job.pr || 0) + '%;background:' + (bvv.job.wait ? '#f0c24b' : '#8fc852') + '"></u></span>' : '') + '</button>'; });
+  (cfg.links || []).slice(0, 2).forEach(function (L, i) { o += '<button class="imlink ' + (i ? 'r' : 'l') + '" onclick="go(\'' + L[2] + '\')">' + (i ? '' : '← ') + L[1] + ' ' + esc(L[0]) + (i ? ' →' : '') + '</button>'; });
+  return o + '<div class="imhd"><b>' + esc(cfg.hub) + '</b><span>' + built + ' / ' + n + ' ' + esc(cfg.unit || 'Bereiche') + ' aktiv</span></div></div>';
+}
 function campusScene(cfg) {
+  var bgM = cfg.map && imgOf('mapbg', cfg.map); if (bgM) return imgMap(cfg, bgM);
   var objs = cfg.objs, n = objs.length, cols = n <= 4 ? 2 : n <= 9 ? 3 : n <= 12 ? 4 : 5, rows = Math.ceil(n / cols), cs = n > 12 ? 96 : 110, a = cs * 0.34, o = '';
   // natürlicher: versetzte Reihen + leichte, feste Verschiebung je Gebäude (kein Schachbrett)
   var gx = function (j) { var r = Math.floor(j / cols); return ((j % cols) - (cols - 1) / 2 + (r % 2 ? 0.32 : -0.12)) * cs + (((j * 53) % 17) - 8) / 8 * cs * 0.12; }, gy = function (j) { return (Math.floor(j / cols) - (rows - 1) / 2) * cs * 1.04 + (((j * 29) % 13) - 6) / 6 * cs * 0.1; };
@@ -1271,7 +1283,7 @@ function itemSt(id, items) { var it = (items || V.infra.items || []).filter(func
 function itemSub(id, st) { var it = (V.infra.items || []).filter(function (x) { return x.id === id; })[0]; if (!it) return ''; return st === 'on' ? (it.upOk ? 'Stufe ' + (it.upg || 1) + '/10' : 'in Betrieb') : st === 'bld' ? 'im Bau · fertig ' + dFull(it.building) : st === 'lk' ? ((V.mlvlG || V.mlvl) < (it.flvl || 1) ? 'ab Level ' + it.flvl : 'braucht ' + (it.reqName || '…')) : eurK(it.cost) + ' · kaufen'; }
 
 var YOBJ = [['aplatz', 'Trainingsplatz', 'pitchS'], ['jzentrum', 'Jugendzentrum', 'center'], ['internat', 'Internat', 'tower'], ['agym', 'Academy-Gym', 'gym'], ['astadion', 'Academy-Stadion', 'arena'], ['sprachschule', 'Sprachschule', 'lang'], ['bushalt', 'Bushaltestelle', 'bus'], ['ubahn', 'U-Bahn', 'ubahn']];
-function youthMap() { return campusScene({ feat: 'river', links: [['Vereinsgelände', '🏗️', 'verein', 'house', 'parking'], ['Med. Abteilung', '🏥', 'med', 'clinic', 'pool']], objs: YOBJ, fn: 'yoHover', hub: 'Academy Campus', unit: 'Gebäude', bg: 'karte_academy', state: function (id) { return bvOf(id) ? bvSt(id) : itemSt(id); }, sub: function (id, st) { return bvOf(id) ? bvSub(id, st) : itemSub(id, st); }, bv: bvOf }); }
+function youthMap() { return campusScene({ map: 'campus', feat: 'river', links: [['Vereinsgelände', '🏗️', 'verein', 'house', 'parking'], ['Med. Abteilung', '🏥', 'med', 'clinic', 'pool']], objs: YOBJ, fn: 'yoHover', hub: 'Academy Campus', unit: 'Gebäude', bg: 'karte_academy', state: function (id) { return bvOf(id) ? bvSt(id) : itemSt(id); }, sub: function (id, st) { return bvOf(id) ? bvSub(id, st) : itemSub(id, st); }, bv: bvOf }); }
 function yoHover(id, click) { if (bvOf(id)) return bvHover(id, 'yoinfo', click); isoInfo(id, 'yoinfo', click); }
 function talentsBox() {
   var cap = V.youthCap || 3, full = V.youth.length >= cap;

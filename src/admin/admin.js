@@ -36,7 +36,7 @@ function loginGate(err) {
 function admLogin() { var m = ($('#lgm').value || '').trim(), pw = $('#lgp').value || ''; if (!m || !pw) return toast('E-Mail und Passwort eingeben.', true); authSignIn(m, pw).then(function () { start(); }).catch(function (e) { loginGate(e.message || 'Anmeldung fehlgeschlagen.'); }); }
 function admLogout() { authSignOut(); loginGate(); }
 function gate(msg) { $('#main').innerHTML = '<div class="card"><h2>Admin</h2><p>' + esc(msg) + '</p><a class="btn" href="./">Zum Spiel</a> <button class="btn" onclick="admLogout()">Anderes Konto</button></div>'; }
-function nav(k) { SECTION = k; document.querySelectorAll('nav button').forEach(function (b) { b.classList.toggle('on', b.dataset.k === k); }); ({ over: showOver, fb: showFb, img: showImg, lig: showLig, inv: showInv, key: showKeys, cfg: showCfg, bal: showBal, ev: showEv, fl: showFl, inj: showInj, platz: showPlatz, rew: showRew })[k](); }
+function nav(k) { SECTION = k; document.querySelectorAll('nav button').forEach(function (b) { b.classList.toggle('on', b.dataset.k === k); }); ({ map: showMap, over: showOver, fb: showFb, img: showImg, lig: showLig, inv: showInv, key: showKeys, cfg: showCfg, bal: showBal, ev: showEv, fl: showFl, inj: showInj, platz: showPlatz, rew: showRew })[k](); }
 
 /* ---------- Übersicht */
 function showOver() {
@@ -114,7 +114,7 @@ document.addEventListener('drop', function (e) {
 });
 window.addEventListener('dragover', function (e) { e.preventDefault(); }); window.addEventListener('drop', function (e) { e.preventDefault(); });
 // Verkleinern (GIFs bleiben unverändert, damit die Animation erhalten bleibt)
-function maxFor(key) { return /^(bg|hintergrund|kauf|verkauf|verl|rel)\./.test(key) ? 1920 : 900; }
+function maxFor(key) { return /^(bg|hintergrund|kauf|verkauf|verl|rel|mapbg)\./.test(key) ? 1920 : 900; }
 // Dateigrößen aus dem Speicher holen, damit nur Bilder optimiert werden, die es wirklich nötig haben
 var SIZE = {};
 function loadSizes() { return ensureFresh().then(function () { return fetch(SB.url + '/storage/v1/object/list/media', { method: 'POST', headers: { apikey: SB.key, Authorization: 'Bearer ' + SESSION.access_token, 'Content-Type': 'application/json' }, body: JSON.stringify({ prefix: '', limit: 2000, offset: 0 }) }); }).then(function (r) { return r.ok ? r.json() : []; }).then(function (L) { SIZE = {}; (L || []).forEach(function (o) { if (o && o.name) SIZE[o.name] = (o.metadata && o.metadata.size) || 0; }); }).catch(function () { }); }
@@ -326,7 +326,7 @@ var CF = {}, CFI = null;
 function cfgLoad() { return Promise.all([rest('game_config?select=key,value'), loadMap()]).then(function (a) { var rows = a[0]; CF = {}; (rows || []).forEach(function (r) { CF[r.key] = r.value; }); MGR.applyCfg(D0, rows || []); CFI = MGR.cfgInfo(D0); }); }
 function cfgPut(key, val) {
   var p = val == null ? rest('game_config?key=eq.' + encodeURIComponent(key), { method: 'DELETE' }) : rest('game_config', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates' }, body: { key: key, value: val, updated_at: new Date().toISOString(), updated_by: SESSION.user.id } });
-  return p.then(function () { return game('cfgReload', {}).catch(function () {}); }).then(function () { toast(val == null ? 'Standardwerte wiederhergestellt ✓' : 'Gespeichert – gilt ab sofort im Spiel ✓'); if (SECTION === 'inj') showInj(); else showCfg(true); }).catch(function (e) { toast(e.message, true); });
+  return p.then(function () { return game('cfgReload', {}).catch(function () {}); }).then(function () { toast(val == null ? 'Standardwerte wiederhergestellt ✓' : 'Gespeichert – gilt ab sofort im Spiel ✓'); if (SECTION === 'inj') showInj(); else if (SECTION === 'map') showMap(); else showCfg(true); }).catch(function (e) { toast(e.message, true); });
 }
 function cfgNum(sel) { var o = {}; document.querySelectorAll(sel).forEach(function (i) { var v = i.value.trim(); if (v === '') return; var k = i.dataset.k, f = i.dataset.f; if (f) { o[k] = o[k] || {}; o[k][f] = i.type === 'number' ? +v : v; } else o[k] = i.type === 'number' ? +v : v; }); return o; }
 function nIn(k, f, v, def, w) { var chg = def != null && v != null && v !== '' && +v !== +def; return '<input type="number" class="cfi' + (chg ? ' chg' : '') + '" data-k="' + k + '"' + (f != null ? ' data-f="' + f + '"' : '') + ' value="' + (v == null ? '' : v) + '" placeholder="' + (def == null ? '' : def) + '" style="width:' + (w || 90) + 'px"' + (chg ? ' title="Standard: ' + def + '"' : '') + '>'; }
@@ -457,3 +457,24 @@ function injRead() { document.querySelectorAll('.ij').forEach(function (el) { va
 function injAdd() { injRead(); INJA.push(['Neue Verletzung', 1, 5, 10, 1, 20]); injDraw(); }
 function injDel(i) { if (!confirm('Verletzung löschen?')) return; injRead(); INJA.splice(i, 1); injDraw(); }
 function injSave() { var A = injRead().filter(function (x) { return x[0]; }).map(function (x) { var a = +x[2] || 1, b = Math.max(a, +x[3] || a); return [x[0], +x[1] || 0, a, b, +x[4] || 0, Math.min(80, +x[5] || 0)]; }); if (A.length < 3) { toast('Mindestens 3 Verletzungen', true); return; } cfgPut('inj', A); }
+
+/* ---------- Karten (gemalte Karten): Hintergrund + Gebäudebilder hochladen, Gebäude per Ziehen platzieren */
+var MAPS = { campus: ['Academy Campus', [['aplatz', 'Trainingsplatz'], ['jzentrum', 'Jugendzentrum'], ['internat', 'Internat'], ['agym', 'Academy-Gym'], ['astadion', 'Academy-Stadion'], ['sprachschule', 'Sprachschule'], ['bushalt', 'Bushaltestelle'], ['ubahn', 'U-Bahn']]],
+  verein: ['Vereinsgelände', [['vereinsheim2', 'Vereinsheim'], ['kabinen2', 'Kabinen'], ['fitnessraum', 'Fitnessraum'], ['indoor', 'Indoor-Halle'], ['tplatz2', '2. Trainingsplatz'], ['parkplatz', 'Parkplätze'], ['bus', 'Mannschaftsbus'], ['geschaeftsstelle', 'Geschäftsstelle'], ['bauhof', 'Bauhof']]],
+  med: ['Med. Abteilung', [['physio', 'Physio'], ['arzt', 'Mannschaftsarzt'], ['reha', 'Reha-Raum'], ['lab', 'Leistungsdiagnostik'], ['ernaehrung', 'Ernährung'], ['mrt', 'MRT'], ['pool', 'Schwimmbad'], ['therapeut', 'Therapeut'], ['ortho', 'Orthopädie'], ['auge', 'Augenarzt'], ['zahn', 'Zahnarzt'], ['heli', 'Heli-Landeplatz']]] };
+var MPOS = null, MCUR = 'campus';
+function showMap() { $('#main').innerHTML = '<div class="spin"></div>';
+  cfgLoad().then(function () { MPOS = JSON.parse(JSON.stringify(CF.mapPos || {})); mapDraw(); }); }
+function mapDraw() { var M = MAPS[MCUR], P = MPOS[MCUR] = MPOS[MCUR] || {}, bgm = MAP['mapbg.' + MCUR], bgu = bgm ? mediaUrl(bgm.path) : '', n = M[1].length, cols = n <= 4 ? 2 : n <= 9 ? 3 : 4, rows = Math.ceil(n / cols);
+  var defP = function (j) { var r = Math.floor(j / cols), c = j % cols; return [16 + c * (68 / Math.max(1, cols - 1)) + (r % 2 ? 5 : -3), 26 + r * (58 / Math.max(1, rows - 1))]; };
+  $('#main').innerHTML = '<div class="card"><div class="row">' + Object.keys(MAPS).map(function (k) { return '<button class="btn' + (k === MCUR ? '' : ' ghost') + '" onclick="MCUR=\'' + k + '\';mapDraw()">' + MAPS[k][0] + '</button>'; }).join('') + '</div><p class="muted">1) Hintergrund hochladen (Querformat, mind. 1920 px breit, ohne Gebäude). 2) Gebäudebilder hochladen (freigestellt als PNG, gleiche Perspektive). Optional je Ausbaustufe: Schlüssel mit _1, _2, _3 (z. B. mapb.internat_2) über „Bild wählen“ unten. 3) Gebäude auf dem Hintergrund an ihren Platz ziehen, Größe mit dem Regler – dann Speichern.</p>' +
+    '<div class="grid">' + slot('mapbg.' + MCUR, 'Hintergrund ' + M[0]) + M[1].map(function (b) { return slot('mapb.' + b[0], b[1]); }).join('') + '</div>' +
+    '<div class="row" style="margin-top:8px"><input id="mpk" placeholder="z. B. internat_2"><button class="btn" onclick="var k=$(\'#mpk\').value.trim();if(k)pick(\'mapb.\'+k)">Bild für Ausbaustufe wählen</button></div></div>' +
+    '<div class="card"><h3>Positionen – ' + M[0] + '</h3>' + (bgu ? '<div id="mped" style="position:relative;user-select:none;touch-action:none"><img src="' + bgu + '" style="width:100%;display:block;border-radius:10px">' + M[1].map(function (b, j) { var ps = P[b[0]] || defP(j), bi = MAP['mapb.' + b[0]] ? mediaUrl(MAP['mapb.' + b[0]].path) : ''; return '<div class="mpd" data-b="' + b[0] + '" style="position:absolute;left:' + ps[0] + '%;top:' + ps[1] + '%;transform:translate(-50%,-62%) scale(' + (ps[2] || 1) + ');width:12%;cursor:grab;text-align:center">' + (bi ? '<img src="' + bi + '" style="width:100%;pointer-events:none">' : '<div style="width:60%;margin:auto;aspect-ratio:1;border-radius:20%;background:rgba(255,255,255,.6);border:2px solid #fff"></div>') + '<div style="font-size:11px;background:rgba(0,0,0,.7);color:#fff;border-radius:8px;padding:2px 6px;white-space:nowrap">' + b[1] + '</div></div>'; }).join('') + '</div>' +
+      '<div class="grid" style="margin-top:10px">' + M[1].map(function (b, j) { var ps = P[b[0]] || defP(j); return '<label class="muted" style="font-size:12px">' + b[1] + ' Größe <input type="range" min="0.5" max="2" step="0.05" value="' + (ps[2] || 1) + '" oninput="mapScale(\'' + b[0] + '\',+this.value,' + j + ')"></label>'; }).join('') + '</div><div class="row" style="margin-top:10px"><button class="btn" onclick="cfgPut(\'mapPos\',MPOS)">💾 Positionen speichern</button><button class="btn ghost" onclick="delete MPOS[MCUR];mapDraw()">Zurücksetzen</button></div>' : '<p class="muted">Erst den Hintergrund hochladen.</p>') + '</div>';
+  var ed = $('#mped'); if (!ed) return; var drag = null;
+  ed.querySelectorAll('.mpd').forEach(function (el) { el.onpointerdown = function (e) { drag = el; el.setPointerCapture(e.pointerId); e.preventDefault(); }; });
+  ed.onpointermove = function (e) { if (!drag) return; var r = ed.getBoundingClientRect(), x = Math.round(Math.max(0, Math.min(100, (e.clientX - r.left) / r.width * 100)) * 10) / 10, y = Math.round(Math.max(0, Math.min(100, (e.clientY - r.top) / r.height * 100)) * 10) / 10; drag.style.left = x + '%'; drag.style.top = y + '%'; var k = drag.dataset.b, o = P[k] || [x, y, 1]; P[k] = [x, y, o[2] || 1]; };
+  ed.onpointerup = function () { drag = null; };
+  window.mapScale = function (k, v, j) { var o = P[k] || defP(j); P[k] = [o[0], o[1], v]; var el = ed.querySelector('[data-b="' + k + '"]'); if (el) el.style.transform = 'translate(-50%,-62%) scale(' + v + ')'; };
+}

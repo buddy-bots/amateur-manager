@@ -336,14 +336,14 @@ function negoCard(kind, o, i, head, valHtml, acceptJs, mcol) {
   var moreL = kind === 'pv' ? '＋ Leihspieler' : '💶 Mehr Geld';
   var b = function (what, v, lbl) { return '<button class="sm" style="flex:1" ' + (left > 0 ? '' : 'disabled') + ' onclick="negoCtl(\'' + kind + '\',' + i + ',\'' + what + '\',' + v + ')">' + lbl + '</button>'; };
   return '<div class="o"' + (mcol ? ' style="box-shadow:inset 0 3px 0 ' + mcol + '"' : '') + '>' + head + valHtml + '<div class="xs muted">Laufzeit: <b style="color:var(--t)">' + o.yrs + (o.yrs === 1 ? ' Jahr' : ' Jahre') + '</b></div>' +
-    '<div class="xs muted" style="display:flex;align-items:center;gap:6px">Laune <div style="flex:1;height:6px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden"><div style="height:100%;width:' + mood + '%;background:' + mc + '"></div></div>' + (o.last === 'ok' ? '✅' : o.last === 'no' ? '✋' : '') + '</div>' +
+    '<div class="xs muted" style="display:flex;align-items:center;gap:6px">Laune <div style="flex:1;height:6px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden"><div style="height:100%;width:' + mood + '%;background:' + mc + '"></div></div></div>' +
     '<div style="border-top:1px solid var(--linie);padding-top:8px;margin-top:2px"><div class="xs muted" style="margin-bottom:4px">' + (left > 0 ? 'Verhandeln – jeder Klick ist ein Versuch, achte auf die Laune' : 'Keine Verhandlung mehr möglich') + '</div><div class="row" style="gap:5px">' + b('y', -1, '− Jahr') + b('y', 1, '+ Jahr') + '</div><div class="row" style="gap:5px;margin-top:5px">' + b('m', 1, moreL) + (kind === 'pv' && !o.army ? b('m', 2, '＋ Kaufoptionen') : '') + (kind === 'sp' && o.up ? b('m', 3, '🚀 Mehr Prämie') : '') + '</div></div>' +
     '<button class="pri" style="margin-top:4px" onclick="' + acceptJs + '">Unterschreiben</button></div>';
 }
 function amtCols(O) { var live = O.filter(function (o) { return !o.gone; }).map(function (o) { return o.amt; }).sort(function (a, b) { return a - b; }); return function (a) { if (live.length < 2) return '#3f9a1c'; return a === live[live.length - 1] ? '#3f9a1c' : a === live[0] ? '#d43c3c' : '#c28400'; }; }
 function spPop(msg0) {
   var O = V.spOffers || [], renew = O.some(function (o) { return o.renew; });
-  var h = '<div class="row" style="gap:10px"><span style="font-size:30px">🤝</span><div><h2 style="padding:0;margin:0">' + (renew ? 'Hauptsponsor: Verlängerung' : 'Neuer Hauptsponsor') + '</h2><div class="small muted">Jeder Sponsor nennt Summe und Laufzeit. Jeder Klick auf − Jahr, + Jahr, Mehr Geld oder Mehr Prämie ist ein Verhandlungsversuch – die Laune sinkt, und irgendwann ist Schluss. Scheitern zwei Verhandlungen, unterschreibst du automatisch beim dritten.</div></div></div>' + (msg0 ? '<div class="hint">' + esc(msg0) + '</div>' : '') +
+  var h = '<div class="row" style="gap:10px"><span style="font-size:30px">🤝</span><div><h2 style="padding:0;margin:0">' + (renew ? 'Hauptsponsor: Verlängerung' : 'Neuer Hauptsponsor') + '</h2><div class="small muted">Jeder Sponsor nennt Summe und Laufzeit. Jeder Klick auf − Jahr, + Jahr, Mehr Geld oder Mehr Prämie ist ein Verhandlungsversuch – die Laune sinkt, und irgendwann ist Schluss. Scheitern zwei Verhandlungen, unterschreibst du automatisch beim dritten.</div></div></div>' +
     '<div class="spoff" style="margin-top:12px">' + O.map(function (o, i) {
       var head = '<div style="background:#fff;border-radius:10px;height:54px;display:grid;place-items:center"><img src="' + spLogo(o.firm) + '" style="max-height:40px;max-width:90%"></div><b>' + esc(o.firm) + '</b>' + (o.renew ? '<span class="pill g" style="align-self:flex-start;font-size:10px">bisheriger Partner</span>' : '');
       var cf = amtCols(O)(o.amt); return negoCard('sp', o, i, head, '<div class="big" style="font-size:19px;color:' + cf + '">' + eur(o.amt) + '<span class="xs muted"> / Saison</span></div>' + (o.up ? '<div class="xs" style="margin-top:2px">🚀 Aufstiegsprämie <b class="pos">' + eur(o.up) + '</b></div>' : ''), 'spDo(\'spAccept\',' + i + ')', cf);
@@ -364,7 +364,7 @@ function kitPop(kind, msg0) {
       var head = '<div style="background:#fff;border-radius:10px;height:64px;display:grid;place-items:center"><img src="' + (BRANDLOGO[o.brand] || '') + '" alt="' + esc(o.name) + '" style="max-height:42px;max-width:85%"></div><b>' + esc(o.name) + '</b>';
       var cf = amtCols(O)(o.amt); return negoCard(kind, o, i, head, '<div class="big" style="font-size:19px;color:' + cf + '">' + eur(o.amt) + '<span class="xs muted"> / Saison</span></div>', 'kitDo(\'' + kind + '\',\'kitAccept\',' + i + ')', cf);
     }).join('') + '</div>' + (kind === 'ball' ? '<button class="sm" style="margin-top:10px" onclick="closePop()">Später</button>' : '');
-  pop(h, { lock: kind !== 'ball', wide: true, top: true, cls: 'tilt glass' });
+  pop(h, { lock: kind !== 'ball', wide: true, top: true, cls: 'glass' });
 }
 function kitDo(kind, a, i) {
   var p = { kind: kind, i: i }; if (a === 'kitAccept') p.yrs = negoOffers(kind)[i].yrs;
@@ -661,14 +661,23 @@ function seasonPage(pg) {
     var t0 = Date.now(), msgs = ['Spielplan wird erstellt …', 'Kader werden gemeldet …', 'Sponsoren unterschreiben …', 'Rasen wird gemäht …', 'Trikots werden gewaschen …', 'Fans kaufen Dauerkarten …', 'Alles bereit!'];
     (function an() { var k = Math.min(1, (Date.now() - t0) / 4200), v = Math.round(k * 100), i = $('#ldi'); if (!i) return; i.style.width = v + '%'; $('#ldt').textContent = v + ' %'; $('#ldm').textContent = msgs[Math.min(msgs.length - 1, Math.floor(k * (msgs.length - 1)))]; if (k < 1) setTimeout(an, 60); else $('#ldgo').style.visibility = 'visible'; })(); return; }
 }
+// Budget per Schieberegler: rechts Tagesgeld (senkrecht), links Bargeld und Transfer – zusammen nie mehr, als nach dem Tagesgeld übrig ist; Unverteiltes rot
 function allocPop() {
-  var A = V.alloc;
+  var A = V.alloc, rg = function (id, v, col) { return '<input id="' + id + '" type="range" min="0" max="100" step="1" value="' + v + '" style="accent-color:' + col + '" oninput="allocIn(\'' + id + '\')">'; };
   pop('<div class="row" style="gap:10px;align-items:center"><span style="font-size:30px">🧮</span><h2 style="padding:0;margin:0">Saisonbudget verteilen</h2></div><div class="small muted">Zum Saisonstart kommen <b style="color:var(--t)">' + eur(V.budgetHold) + '</b> aus Sponsoring, Mitgliedsbeiträgen und Spenden. Wie sollen sie (und alle weiteren Einnahmen) verteilt werden?</div>' +
-    '<div class="grid g3" style="gap:6px;margin-top:10px"><div><label>Bargeld %</label><input id="al1" type="number" value="' + A.cash + '" oninput="allocPrev()"></div><div><label>Transfer %</label><input id="al2" type="number" value="' + A.tb + '" oninput="allocPrev()"></div><div><label>Tagesgeld %</label><input id="al3" type="number" value="' + A.sav + '" oninput="allocPrev()"></div></div><div id="alp" class="hint"></div>' +
-    '<div class="xs muted" style="margin-top:6px">Bargeld zahlt Gehälter, Betrieb und Ausbau (mind. 20 %). Das Transferbudget brauchst du für Ablösen und Gehälter von Neuzugängen. Tagesgeld bringt 2,5 % Zinsen.</div><button class="pri" style="width:100%;margin-top:12px" onclick="act(\'alloc\',{cash:+$(\'#al1\').value,tb:+$(\'#al2\').value,sav:+$(\'#al3\').value})">Budget verteilen</button>', { lock: true, top: true, nofocus: true });
-  allocPrev();
+    '<div class="alw"><div><div class="alstack" id="alst"></div>' +
+    '<div class="alrow"><div class="row sp"><b>💶 Bargeld</b><span id="alt1"></span></div>' + rg('al1', A.cash, '#5fbf3a') + '<div class="xs muted">Gehälter, Betrieb und Ausbau – mindestens 20 %.</div></div>' +
+    '<div class="alrow"><div class="row sp"><b>🔁 Transferbudget</b><span id="alt2"></span></div>' + rg('al2', A.tb, '#4f7be8') + '<div class="xs muted">Ablösen und Gehälter von Neuzugängen.</div></div><div id="alrest" class="alrest"></div></div>' +
+    '<div class="alv"><b>🏦 Tagesgeld</b><div class="alvw">' + rg('al3', A.sav, '#e6b84a') + '</div><b id="alt3"></b><span class="xs muted" style="text-align:center">2,5 % Zinsen</span></div></div>' +
+    '<button class="pri" id="algo" style="width:100%;margin-top:12px" onclick="act(\'alloc\',{cash:+$(\'#al1\').value,tb:+$(\'#al2\').value,sav:+$(\'#al3\').value})">Budget verteilen</button>', { lock: true, top: true, nofocus: true });
+  allocIn('al3');
 }
-function allocPrev() { var a = +$('#al1').value || 0, b = +$('#al2').value || 0, c = +$('#al3').value || 0, t = V.budgetHold; $('#alp').innerHTML = (a + b + c !== 100 ? '<span class="neg">Summe ' + (a + b + c) + ' % – muss 100 % ergeben</span>' : 'Bargeld ' + eur(t * a / 100) + ' · Transfer ' + eur(t * b / 100) + ' · Tagesgeld ' + eur(t * c / 100)); }
+function allocIn(id) { var c = $('#al1'), t = $('#al2'), v = $('#al3'), C = +c.value, Tr = +t.value, Sv = +v.value, free = 100 - Sv;
+  if (id === 'al3') { if (C + Tr > free) { Tr = Math.max(0, free - C); if (C > free) { C = free; Tr = 0; } } } else if (id === 'al1') C = Math.min(C, free - Tr); else Tr = Math.min(Tr, free - C);
+  c.max = free; t.max = free; c.value = C; t.value = Tr; var rest = 100 - C - Tr - Sv, T0 = V.budgetHold;
+  $('#alt1').innerHTML = '<b>' + C + ' %</b> · ' + eur(T0 * C / 100); $('#alt2').innerHTML = '<b>' + Tr + ' %</b> · ' + eur(T0 * Tr / 100); $('#alt3').innerHTML = Sv + ' %<br><span class="xs muted">' + eur(T0 * Sv / 100) + '</span>';
+  $('#alst').innerHTML = '<i style="width:' + C + '%;background:#5fbf3a"></i><i style="width:' + Tr + '%;background:#4f7be8"></i><i style="width:' + rest + '%;background:#d64545"></i><i style="width:' + Sv + '%;background:#e6b84a"></i>';
+  var bad = rest > 0 || C < 20; $('#alrest').className = 'alrest ' + (bad ? 'bad' : 'ok'); $('#alrest').innerHTML = rest > 0 ? '⚠️ Noch nicht verteilt: ' + rest + ' % (' + eur(T0 * rest / 100) + ')' : C < 20 ? '⚠️ Bargeld braucht mindestens 20 %' : '✓ Alles verteilt'; $('#algo').disabled = bad; }
 function levelUpPop(u) {
   var p = pop('<div style="text-align:center"><div style="font-size:56px;animation:popin .6s cubic-bezier(.2,1.6,.4,1)">⭐</div><h2 style="padding:0;color:' + lvCol(u.lvl) + '">Manager-Level ' + u.lvl + '!</h2>' + (u.feats.length ? u.feats.map(function (f) { return '<div class="small" style="margin-top:6px">🔓 <b>' + esc(f.n) + '</b><br><span class="muted">' + esc(f.d) + '</span></div>'; }).join('') : '<div class="small muted">Weiter so – die nächste Freischaltung kommt bald.</div>') + '<button class="pri" style="margin-top:14px" onclick="closePop()">Weiter</button></div>', { auto: 1 });
   SND.level(); fireworks(p);

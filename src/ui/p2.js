@@ -673,7 +673,7 @@ function allocPop() {
 var ALTB = 0;
 function allocIn(id) { var c = $('#al1'), v = $('#al3'), Sv = +v.value, free = 100 - Sv, C = +c.value, T0 = V.budgetHold;
   if (id === 'al3') C = Math.min(C, free); c.max = free; c.value = C; C = +c.value; ALTB = free - C;
-  var pc = free ? C / free * 100 : 0; $('#alsw').style.width = Math.max(8, free) + '%'; c.style.setProperty('background', 'linear-gradient(90deg,#5fbf3a 0,#5fbf3a ' + pc + '%,#4f7be8 ' + pc + '%,#4f7be8 100%)', 'important'); var ps = Sv / 80 * 100; v.style.setProperty('background', 'linear-gradient(90deg,#e6b84a 0,#f0c24b ' + ps + '%,rgba(127,127,127,.25) ' + ps + '%)', 'important');
+  var pc = free ? C / free * 100 : 0; c.style.setProperty('background', 'linear-gradient(90deg,#5fbf3a 0,#5fbf3a ' + pc + '%,#4f7be8 ' + pc + '%,#4f7be8 100%)', 'important'); var ps = Sv / 80 * 100; v.style.setProperty('background', 'linear-gradient(90deg,#e6b84a 0,#f0c24b ' + ps + '%,rgba(127,127,127,.25) ' + ps + '%)', 'important');
   $('#alt1').innerHTML = C + ' % · ' + eur(T0 * C / 100); $('#alt2').innerHTML = ALTB + ' % · ' + eur(T0 * ALTB / 100); $('#alt3').innerHTML = '<b>' + Sv + ' %</b> · ' + eur(T0 * Sv / 100);
   var bad = C < 20; $('#alrest').className = 'alrest ' + (bad ? 'bad' : 'ok'); $('#alrest').innerHTML = bad ? '⚠️ Bargeld braucht mindestens 20 % – Tagesgeld senken oder Trenner nach rechts schieben' : '✓ Alles verteilt'; $('#algo').disabled = bad; }
 function levelUpPop(u) {

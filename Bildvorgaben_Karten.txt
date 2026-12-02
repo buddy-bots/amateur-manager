@@ -1,0 +1,48 @@
+AMATEUR MANAGER – BILDVORGABEN FÜR DIE GEMALTEN KARTEN
+=====================================================
+
+Wichtig: Alle Bilder im SELBEN Stil, mit DERSELBEN Perspektive und demselben Licht erzeugen.
+Am besten erst den Hintergrund erzeugen und dann jedes Gebäude mit demselben Stil-Text.
+Keine echten Logos, Marken, Vereinsnamen oder Personen.
+
+-----------------------------------------------------
+1) HINTERGRÜNDE (3 Stück) – Admin → Karten → „Hintergrund“
+-----------------------------------------------------
+Format: 16:9 Querformat, mind. 1920 x 1080 px, JPG oder WebP
+Inhalt: NUR Gelände ohne Gebäude (die kommen einzeln darauf). Freie, ebene Flächen lassen, wo später Gebäude stehen.
+
+Stil-Text (bei allen Bildern gleich anhängen):
+isometric 3/4 top-down view, stylized semi-realistic mobile game art, soft daylight from top left, warm summer colors, clean detailed, high quality game environment, no text, no logos, no people
+
+Academy Campus:
+"Wide open green campus area of a German amateur football club youth academy, meadows, a small winding river with a wooden footbridge on the right side, curved footpaths, scattered trees and bushes, empty flat building plots, " + Stil-Text
+
+Vereinsgelände:
+"Wide open grounds of a German amateur football club, green meadows, paved paths, a motorway with an on-ramp along the bottom edge, small parking areas, trees, empty flat building plots, " + Stil-Text
+
+Med. Abteilung:
+"Modern sports medical campus area, green lawns, clean paved plaza, hedges and trees, a flat open area on the right for a helicopter landing pad, empty flat building plots, " + Stil-Text
+
+-----------------------------------------------------
+2) GEBÄUDE (29 Stück) – Admin → Karten → jeweiliges Feld
+-----------------------------------------------------
+Format: quadratisch, ca. 1024 x 1024 px, PNG mit TRANSPARENTEM Hintergrund (freigestellt)
+Gebäude mittig, steht unten auf dem Boden, ein kleiner Grasrand darf mit drauf.
+
+Vorlage:
+"Single isolated [GEBÄUDE] for a football club, isometric 3/4 top-down view, stylized semi-realistic mobile game asset, soft daylight from top left, transparent background, no text, no logos, no people"
+
+Academy Campus: Trainingsplatz (small football training pitch with goals) · Jugendzentrum (modern youth center building) · Internat (boarding house, 3 floors) · Academy-Gym (modern gym building with glass front) · Academy-Stadion (small youth stadium with stands) · Sprachschule (small school building) · Bushaltestelle (bus stop with shelter) · U-Bahn (subway entrance)
+
+Vereinsgelände: Vereinsheim (club house with terrace) · Kabinen (changing rooms building) · Fitnessraum (fitness building) · Indoor-Halle (indoor sports hall) · 2. Trainingsplatz (football training pitch) · Parkplätze (parking lot with a few cars) · Mannschaftsbus (team bus, no branding) · Geschäftsstelle (small office building) · Bauhof (maintenance yard with tools and small tractor)
+
+Med. Abteilung: Physio (physiotherapy practice) · Mannschaftsarzt (doctor's practice) · Reha-Raum (rehab center) · Leistungsdiagnostik (sports science lab) · Ernährung (nutrition kitchen building) · MRT (MRI clinic building) · Schwimmbad (small indoor pool building) · Therapeut (therapy practice) · Orthopädie (orthopedic clinic) · Augenarzt (eye clinic) · Zahnarzt (dental clinic) · Heli-Landeplatz (helicopter landing pad with H marking and a small helicopter)
+
+Optional pro Ausbaustufe: dasselbe Gebäude größer/schöner, Schlüssel z. B. „internat_2“, „internat_3“
+(Admin → Karten → Feld unten → „Bild für Ausbaustufe wählen“).
+
+-----------------------------------------------------
+3) PLATZIEREN
+-----------------------------------------------------
+Admin → Karten → Gebäude auf dem Hintergrund an die freien Flächen ziehen, Größe mit dem Regler anpassen → „Positionen speichern“.
+Sobald ein Hintergrund hochgeladen ist, zeigt das Spiel die neue Karte. Ohne Hintergrund bleibt die alte.

@@ -148,10 +148,11 @@ var QRG = (function () {
 var POPTOP = null, LASTT = 0, CLOSET = 0;
 function pop(html, opts) {
   opts = opts || {}; if (!opts.dark && html.indexOf('evw') < 0) html = '<div class="evw">' + html + '</div>';
+  if (CHAIN && opts.lock) html = chainBar() + html;
   var was = $('#pop'), keepTop = was && opts.y == null && !opts.fresh ? was.offsetTop : (!was && opts.y == null && Date.now() - CLOSET < 600 && POPTOP != null ? POPTOP : null), keepLeft = was && was.style.transform === 'none' ? was.style.left : null;
   var h = Math.max(document.documentElement.scrollHeight, document.body.scrollHeight), sy = window.scrollY || 0, vh = window.innerHeight || 800;
   $('#layer').innerHTML = '<div class="ov" id="ov" style="height:' + h + 'px"></div><div class="pop ' + (opts.wide ? 'wide ' : '') + (opts.xwide ? 'xwide ' : '') + (opts.fit ? 'fit ' : '') + (opts.cls ? opts.cls + ' ' : '') + (opts.dark ? '' : 'wt') + '" id="pop">' + (opts.lock ? '' : '<button class="x" onclick="closePop()">×</button>') + html + '</div>';
-  var p = $('#pop'); if (opts.bg != null) p.style.background = opts.bg ? 'linear-gradient(rgba(0,0,0,.1),rgba(0,0,0,.4)),url("' + opts.bg + '") center/cover no-repeat' : 'radial-gradient(circle at 30% 20%,#2e6b3a,#0d140d 70%)'; var ph = p.offsetHeight, recent = Date.now() - LASTT < 900, y;
+  var p = $('#pop'); if (opts.bg != null) p.style.setProperty('background', opts.bg ? 'linear-gradient(rgba(0,0,0,.1),rgba(0,0,0,.4)),url("' + opts.bg + '") center/cover no-repeat' : 'radial-gradient(circle at 30% 20%,#2e6b3a,#0d140d 70%)', 'important'); var ph = p.offsetHeight, recent = Date.now() - LASTT < 900, y;
   if (keepTop != null) y = keepTop;
   else if (opts.y != null) y = opts.y;
   else if (opts.above && recent) y = LASTY - ph - 14;

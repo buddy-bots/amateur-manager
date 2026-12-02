@@ -184,7 +184,26 @@ function act(action, params, o) {
     if (/offene Entscheidung|Saisonbericht|höhere Mannschaft/.test(em)) { reloadGame().then(function () { if (V.pending) pendShow(); else afterUpdate(openMails()); }); return null; }
     if (e && e.status !== 409) toast(em, true); return null; });
 }
-function afterUpdate(mailsBefore) { try { symWatch(); } catch (e) {}
+/* ---------- Fortschrittsleiste durch Saisonstart und Saisonende (alles muss beantwortet werden, erledigte Schritte lassen sich ansehen) */
+var CHS = [['goal', '🎯', 'Saisonziel'], ['sp', '🤝', 'Hauptsponsor'], ['kit', '👕', 'Ausstatter'], ['budget', '💶', 'Budget'], ['press', '🎤', 'Presse'], ['prep', '🏃', 'Vorbereitung']];
+var CHE = [['wahl', '🗳️', 'Wahl'], ['end', '🏁', 'Saisonende'], ['fin', '💶', 'Finanzen'], ['lg', '🗺️', 'Ligen'], ['best', '🥇', 'Beste'], ['board', '🧑‍💼', 'Vorstand'], ['load', '🚀', 'Neue Saison'], ['talent', '⭐', 'Talent']];
+var CHAIN = null, CHEL = null;
+function chainNeed(k) { return k === 'goal' ? !!(V.pending && V.pending.type === 'goal') : k === 'sp' ? !!V.spNeed : k === 'kit' ? !!V.kitNeed : k === 'budget' ? !!(V.pressPending === true && V.needAlloc) : k === 'press' ? !!V.pressPending : k === 'prep' ? !!(V.prep && V.prep.need) : false; }
+function chainGo(k, fn) { var sk = 'am_ch_' + (SAVEID || ''), C = {}; try { C = JSON.parse(localStorage.getItem(sk) || '{}'); } catch (e) { } if (C.s !== V.season) C = { s: V.season, seen: [] }; if (C.seen.indexOf(k) < 0) C.seen.push(k); try { localStorage.setItem(sk, JSON.stringify(C)); } catch (e) { } CHAIN = { cur: k, seen: C.seen }; return fn(); }
+function chainEnd(k) { var R = V.seasonRep; if (R) CHEL = CHE.filter(function (x) { return x[0] === 'wahl' ? !!(R.vote && VOTEK.some(function (VK) { return R.vote[VK[0]] && (R.vote[VK[0]].top || []).length; })) : x[0] === 'lg' ? !!(R.ligen || []).length : x[0] === 'board' ? !!R.board : x[0] === 'talent' ? !!V.starPop : true; }); else if (!CHEL) CHEL = CHE.filter(function (x) { return x[0] === 'talent'; }); CHAIN = { cur: k, end: true }; }
+function chainBar() { var C = CHAIN, L = C.end ? CHEL : CHS.filter(function (x) { return C.seen.indexOf(x[0]) >= 0 || chainNeed(x[0]); }), ci = L.map(function (x) { return x[0]; }).indexOf(C.cur); if (ci < 0 || L.length < 2) return '';
+  return '<div class="chbar"><div class="chhd"><b>' + (C.end ? 'Saisonabschluss' : 'Saisonstart') + '</b><span>Schritt ' + (ci + 1) + ' von ' + L.length + '</span></div><div class="chrow">' + L.map(function (x, i) { var done = C.end ? i < ci : !chainNeed(x[0]) && x[0] !== C.cur, can = C.end ? done && !!V.seasonRep : done || i === ci || (!C.end && x[0] === C.view);
+    return (i ? '<b class="chl' + (i <= ci ? ' on' : '') + '"></b>' : '') + '<button class="chs ' + (x[0] === (C.view || C.cur) ? 'chc' : done ? 'chd' : 'chn') + '" ' + (can ? 'onclick="chainOpen(\'' + x[0] + '\')"' : 'disabled') + ' title="' + x[2] + '"><i>' + (done && x[0] !== C.view ? '✓' : x[1]) + '</i><span>' + x[2] + '</span></button>'; }).join('') + '</div></div>'; }
+function chainOpen(k) { var C = CHAIN; if (!C) return;
+  if (C.end) { var R = V.seasonRep; if (!R) return; return k === 'wahl' ? seasonPage('v0') : k === 'end' ? seasonPop(0) : k === 'fin' ? seasonPop(1) : seasonPage(k); }
+  if (k === C.cur) { C.view = null; return afterUpdate(); }
+  C.view = k; var R0 = k === 'goal' ? ['🎯', 'Saisonziel', '<div class="chres">' + esc(V.goal || '–') + '</div>'] : k === 'sp' ? ['🤝', 'Hauptsponsor', V.mainSp ? '<div class="chres">' + esc(V.mainSp.firm) + '</div>' + kv('Pro Saison', eur(V.mainSp.amt)) + (V.mainSp.up ? kv('Aufstiegsprämie', eur(V.mainSp.up)) : '') + kv('Laufzeit', 'bis ' + V.mainSp.to + '/' + String(V.mainSp.to + 1).slice(2)) : '<div class="small muted">Kein Hauptsponsor.</div>'] :
+    k === 'kit' ? ['👕', 'Ausstatter', V.kit ? '<div class="chres">' + esc(V.kit.brand || V.kit.name || '') + '</div>' + (V.kit.to ? kv('Laufzeit', 'bis ' + V.kit.to + '/' + String(V.kit.to + 1).slice(2)) : '') : '<div class="small muted">Kein Ausstatter.</div>'] :
+    k === 'budget' ? ['💶', 'Saisonbudget', V.alloc ? kv('Bargeld', V.alloc.cash + ' %') + kv('Transferbudget', V.alloc.tb + ' %') + kv('Tagesgeld', V.alloc.sav + ' %') : '<div class="small muted">Verteilt.</div>'] :
+    k === 'press' ? ['🎤', 'Pressekonferenz', V.pressRes && V.pressRes.length ? '<div class="small">Wirkung deiner Antworten:</div><div class="row wr" style="gap:6px;margin-top:6px">' + V.pressRes.map(function (t) { return '<span class="pill">' + esc(t) + '</span>'; }).join('') + '</div>' : '<div class="small muted">Erledigt.</div>'] :
+    ['🏃', 'Saisonvorbereitung', '<div class="small muted">Erledigt.</div>'];
+  pop('<div style="font-size:30px">' + R0[0] + '</div><h2>' + R0[1] + ' <span class="pill g" style="font-size:11px;vertical-align:middle">✓ erledigt</span></h2>' + R0[2] + '<button class="pri" style="width:100%;margin-top:14px" onclick="chainOpen(\'' + C.cur + '\')">Weiter zum aktuellen Schritt</button>', { lock: true }); }
+function afterUpdate(mailsBefore) { try { symWatch(); } catch (e) {} CHAIN = null;
   if (!V || ST.screen !== 'game') return;
   if (mailsBefore != null && openMails() > mailsBefore) SND.mail();
   introSet(V.pending && V.pending.type === 'goal' ? 'saisonziel' : V.spNeed ? 'hauptsponsor' : V.kitNeed ? 'ausstatter' : (V.pressPending === true && V.needAlloc) ? 'budget' : V.pressPending ? 'presse' : (V.prep && V.prep.need) ? (V.prep.phase === 'winter' && imgOf('bg', 'vorbereitung_winter') ? 'vorbereitung_winter' : 'vorbereitung') : null);
@@ -200,12 +219,12 @@ function afterUpdate(mailsBefore) { try { symWatch(); } catch (e) {}
   if (V.sellPop) return sellPopShow();
   if (V.tipPop) return tipPopShow();
   if (V.certPop) return certPopShow();
-  if (V.starPop) return starPop(true);
-  if (V.pending && V.pending.type === 'goal') return goalPop();
-  if (V.spNeed) return spPop();
-  if (V.kitNeed) return kitPop('kit');
-  if (V.pressPending === true && V.needAlloc) return allocPop();
-  if (V.pressPending) return pressPop();
+  if (V.starPop) { chainEnd('talent'); return starPop(true); }
+  if (V.pending && V.pending.type === 'goal') return chainGo('goal', goalPop);
+  if (V.spNeed) return chainGo('sp', function () { spPop(); });
+  if (V.kitNeed) return chainGo('kit', function () { kitPop('kit'); });
+  if (V.pressPending === true && V.needAlloc) return chainGo('budget', allocPop);
+  if (V.pressPending) return chainGo('press', pressPop);
   if (V.cupPop) return cupPop();
   if (V.lastGate && V.lastGate.fx && ST.tab === 'home') { act('gateSeen', {}, { quiet: true, norender: true }); setTimeout(gateFx, 400); }
   if (V.twPop) return twPop();
@@ -221,8 +240,8 @@ function afterUpdate(mailsBefore) { try { symWatch(); } catch (e) {}
   if (V.langQ) return langPop();
   if (V.trialRes) return trialPop();
   if (V.hsAnim) { starFx(V.hsAnim); act('hsSeen', {}, { quiet: true, norender: true }); toast('½ Stern für den Pokalsieg gesammelt!'); }
-  if (V.prep && V.prep.need && V.prep.phase === 'summer' && !S.prepSeen) return prepIntroPop();
-  if (V.prep && V.prep.need) return prepPop();
+  if (V.prep && V.prep.need && V.prep.phase === 'summer' && !S.prepSeen) return chainGo('prep', prepIntroPop);
+  if (V.prep && V.prep.need) return V.prep.phase === 'summer' ? chainGo('prep', prepPop) : prepPop();
   if (V.needAlloc) return allocPop();
   if (V.pending) return decisionPop();
   if (NOTE.levelUp) { var u = NOTE.levelUp; NOTE.levelUp = null; return levelUpPop(u); }
@@ -594,7 +613,7 @@ function warnPopShow() {
   pop('<div class="evw"><div class="row" style="gap:12px;align-items:center"><span style="font-size:38px">⚠️</span><div><h2 style="padding:0;margin:0">Verwarnung vom Vorstand</h2><div class="small muted">Saison im Minus: ' + eur(V.warnPop.cash) + '</div></div></div><div class="small" style="margin-top:10px">Das Minus wird mit dem Budget der neuen Saison ausgeglichen. <b>Schließt du auch die nächste Saison im Minus ab, wirst du entlassen.</b></div><button class="pri" style="width:100%;margin-top:14px" onclick="act(\'warnSeen\',{},{quiet:true})">Verstanden</button></div>', { lock: true });
 }
 function seasonPop(page) {
-  var R = V.seasonRep; var y = (window.scrollY || 0) + 80; if (typeof page === 'string') return seasonPage(page);
+  var R = V.seasonRep; var y = (window.scrollY || 0) + 80; if (typeof page === 'string') return seasonPage(page); chainEnd(page === 0 ? 'end' : 'fin');
   if (page === 0) {
     var t = R.table; var i = t.findIndex(function (r) { return r.svw; }); var a = Math.max(0, Math.min(t.length - 7, i - 3));
     var card = function (ic, t, x, v) { return x ? '<div class="secard"><div class="xs muted">' + ic + ' ' + t + '</div><div class="row" style="gap:8px;align-items:center;margin-top:4px"><span class="pb ' + (x.pos || 'ZM') + '">' + (x.pos || '') + '</span><b style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(x.n) + '</b>' + (x.str ? strBox(x.str) : '') + '</div><div class="small" style="margin-top:4px;font-weight:800;color:var(--g)">' + v + '</div></div>' : ''; };
@@ -614,7 +633,7 @@ function seasonPop(page) {
 var VOTEK = [['gr', '⭐ Spieler der Saison', function (v) { return 'Ø ' + gtx(v); }], ['g', '⚽ Torschützenkönig', function (v) { return v + ' Tore'; }], ['a', '👟 Bester Vorlagengeber', function (v) { return v + ' Vorlagen'; }]];
 function seasonPage(pg) {
   var R = V.seasonRep, y = (window.scrollY || 0) + 80, nx = function (t, to) { return '<button class="pri" style="width:100%;margin-top:14px" onclick="seasonPage(\'' + to + '\')">' + t + '</button>'; };
-  ST.votes = ST.votes || {};
+  ST.votes = ST.votes || {}; chainEnd(/^v/.test(pg) ? 'wahl' : pg);
   if (/^v\d$/.test(pg)) { var k = +pg.slice(1), VK = VOTEK[k], C = (R.vote && R.vote[VK[0]] && R.vote[VK[0]].top) || []; if (!C.length) return seasonPage(k < 2 ? 'v' + (k + 1) : 'vc');
     return sePop('wahl', '🗳️', 'Die große Wahl · ' + (k + 1) + '/3', VK[1], '<div class="small muted" style="margin:8px 0">Die Saison ist vorbei! Trainer, Spieler und Fans der Liga stimmen ab – auch du hast eine Stimme. Wen wählst du?</div>' +
       C.map(function (c, i) { return '<button class="votec' + (c.own ? ' own' : '') + '" onclick="ST.votes[\'' + VK[0] + '\']=' + i + ';seasonPage(\'' + (k < 2 ? 'v' + (k + 1) : 'vc') + '\')">' + crest(c.team) + '<div style="min-width:0;flex:1;text-align:left"><b>' + esc(c.n) + '</b><div class="xs muted">' + esc(c.team) + ' · ' + esc(c.pos || '') + '</div></div><span class="pill">' + VK[2](c.v) + '</span></button>'; }).join(''), { lock: true, y: y }); }

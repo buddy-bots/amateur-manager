@@ -1069,7 +1069,7 @@ function isoInfo(id, elId, clickBuy) {
   document.querySelectorAll('[data-scene="' + elId + '"] .yo').forEach(function (g) { g.classList.toggle('hl', g.getAttribute('data-id') === id); });
   if (clickBuy && buyable) buildPop(it.id);
 }
-function isoWrap(title, svg, infoId, hint) { return '<div class="box"><div class="row sp"><h3 style="margin:0">' + title + '</h3><span class="xs muted">' + (hint || 'Fahr über ein Gebäude · Klick auf „+“ zum Kaufen') + '</span></div><div class="isoframe mdlf" data-scene="' + infoId + '">' + svg + '</div><div id="' + infoId + '" class="yoinfo"><span class="muted small">Fahr mit der Maus über ein Gebäude.</span></div></div>'; }
+function isoWrap(title, svg, infoId, hint) { if (svg.indexOf('<div class="bdash') === 0) return '<div class="box"><h3 style="margin:0 0 10px">' + title + '</h3>' + svg + '</div>'; return '<div class="box"><div class="row sp"><h3 style="margin:0">' + title + '</h3><span class="xs muted">' + (hint || 'Fahr über ein Gebäude · Klick auf „+“ zum Kaufen') + '</span></div><div class="isoframe mdlf" data-scene="' + infoId + '">' + svg + '</div><div id="' + infoId + '" class="yoinfo"><span class="muted small">Fahr mit der Maus über ein Gebäude.</span></div></div>'; }
 function isoGround(W, H, c1, c2) { return '<defs><linearGradient id="isg' + W + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + c1 + '"/><stop offset="1" stop-color="' + c2 + '"/></linearGradient><pattern id="isp" width="8" height="8" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r=".7" fill="#ffffff10"/></pattern></defs><rect width="' + W + '" height="' + H + '" rx="16" fill="url(#isg' + W + ')"/><rect width="' + W + '" height="' + H + '" rx="16" fill="url(#isp)"/>'; }
 
 /* ===================================================================== 3D-Campus (v19) */
@@ -1188,6 +1188,17 @@ function mapArt(feat, key) { var r = function (k) { var x = Math.sin(k * 91.7 + 
   if (key === 'med') o += '<circle cx="1390" cy="250" r="96" fill="#8d96a3" opacity=".55"/>';
   for (var t = 0; t < 70; t++) { var tx = r(t * 3 + 1) * 1600, ty = r(t * 3 + 2) * 900; if (Math.abs(tx - 800) < 680 && ty > 110 && ty < 800) continue; if (feat === 'river' && tx > 1360) continue; if (feat === 'highway' && ty > 760) continue; var tr = 18 + r(t + 5) * 22; o += '<g filter="url(#mas)"><circle cx="' + tx.toFixed(0) + '" cy="' + ty.toFixed(0) + '" r="' + tr.toFixed(0) + '" fill="' + (t % 3 ? '#3f7d34' : '#4e9440') + '"/><circle cx="' + (tx - tr * 0.3).toFixed(0) + '" cy="' + (ty - tr * 0.3).toFixed(0) + '" r="' + (tr * 0.45).toFixed(0) + '" fill="#7cbf5a" opacity=".55"/></g>'; }
   return o + '<rect width="1600" height="900" fill="url(#mav)"/></svg>'; }
+// Variante B: großes Panoramabild oben, darunter jedes Gebäude als Kachel (laufende Bauten zuerst, gesperrte zuletzt)
+function bDash(cfg) {
+  var bg = imgOf('mapbg', cfg.map), ord = { bld: 0, on: 1, off: 2, lk: 3 }, L = cfg.objs.map(function (q, j) { return { q: q, j: j, st: cfg.state(q[0]) }; }), built = L.filter(function (x) { return x.st === 'on'; }).length, inB = L.filter(function (x) { return x.st === 'bld'; }).length;
+  L.sort(function (a, b) { return (ord[a.st] - ord[b.st]) || a.j - b.j; });
+  var hero = '<div class="bdhero"' + (bg ? ' style="background-image:linear-gradient(180deg,rgba(0,0,0,0) 35%,rgba(0,0,0,.65)),url(&quot;' + esc(bg) + '&quot;)"' : '') + '>' + (bg ? '' : '<div class="bdart">' + mapArt(cfg.feat, cfg.map) + '</div>') +
+    '<div class="bdlinks">' + (cfg.links || []).map(function (L0) { return '<button class="bdlink" onclick="go(\'' + L0[2] + '\')">' + L0[1] + ' ' + esc(L0[0]) + ' →</button>'; }).join('') + '</div>' +
+    '<div class="bdstat"><div><b>' + built + '<small>/' + L.length + '</small></b><span>' + esc(cfg.unit || 'Bereiche') + ' aktiv</span></div>' + (inB ? '<div><b>' + inB + '</b><span>im Bau</span></div>' : '') + '<div class="bdprog"><i style="width:' + Math.round(built / Math.max(1, L.length) * 100) + '%"></i></div></div></div>';
+  var tiles = L.map(function (x) { var q = x.q, k = cfg.map === 'med' ? 'm_' + q[0] : q[0], pic = imgOf('mapb', q[0]); if (bvOf(k)) return bvCard(k, pic ? '<img src="' + esc(pic) + '" alt="" style="width:100%;height:100%;object-fit:cover">' : null);
+    return '<div class="item ' + (x.st === 'on' ? 'built' : x.st === 'lk' ? 'locked' : '') + '" style="cursor:pointer" onclick="' + cfg.fn + '(\'' + q[0] + '\',1)"><div class="picw" style="display:grid;place-items:center;font-size:44px;background:linear-gradient(135deg,#2c4a2e,#162418)">' + (pic ? '<img src="' + esc(pic) + '" alt="" style="width:100%;height:100%;object-fit:cover">' : (SCICO[q[2]] || '🏢')) + '</div><div class="bd"><b>' + esc(q[1]) + '</b><div class="xs muted">' + esc(cfg.sub(q[0], x.st) || '') + '</div><div class="row sp" style="margin-top:auto;padding-top:6px"><span></span><button class="sm">' + (x.st === 'on' ? 'Details' : x.st === 'lk' ? 'Ansehen' : 'Bauen') + '</button></div></div></div>'; }).join('');
+  return '<div class="bdash">' + hero + '<div class="grid g4 bdgrid">' + tiles + '</div></div>';
+}
 // Gemalte Karte (Variante A): Hintergrundbild aus dem Admin, Gebäudebilder darauf an Positionen aus dem Admin; ohne Gebäudebild eine Glas-Kachel
 function imgMap(cfg, bgU) {
   var objs = cfg.objs, n = objs.length, POS = ((cfgVal('mapPos') || {})[cfg.map]) || {}, cols = n <= 4 ? 2 : n <= 9 ? 3 : 4, rows = Math.ceil(n / cols), built = 0;
@@ -1200,7 +1211,7 @@ function imgMap(cfg, bgU) {
   return o + '<div class="imhd"><b>' + esc(cfg.hub) + '</b><span>' + built + ' / ' + n + ' ' + esc(cfg.unit || 'Bereiche') + ' aktiv</span></div></div>';
 }
 function campusScene(cfg) {
-  if (cfg.map) return imgMap(cfg, imgOf('mapbg', cfg.map)); // ohne hochgeladenes Bild: gezeichneter Hintergrund
+  if (cfg.map) return bDash(cfg); // Variante B: Panorama + Kacheln
   var objs = cfg.objs, n = objs.length, cols = n <= 4 ? 2 : n <= 9 ? 3 : n <= 12 ? 4 : 5, rows = Math.ceil(n / cols), cs = n > 12 ? 96 : 110, a = cs * 0.34, o = '';
   // natürlicher: versetzte Reihen + leichte, feste Verschiebung je Gebäude (kein Schachbrett)
   var gx = function (j) { var r = Math.floor(j / cols); return ((j % cols) - (cols - 1) / 2 + (r % 2 ? 0.32 : -0.12)) * cs + (((j * 53) % 17) - 8) / 8 * cs * 0.12; }, gy = function (j) { return (Math.floor(j / cols) - (rows - 1) / 2) * cs * 1.04 + (((j * 29) % 13) - 6) / 6 * cs * 0.1; };

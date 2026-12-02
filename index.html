@@ -895,14 +895,15 @@ html.lowfx{scroll-behavior:auto}
 @media(max-width:640px){.bdgrid{grid-template-columns:repeat(2,minmax(0,1fr))!important}.bdstat b{font-size:24px}}
 #verbar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#1f2b1f;color:#fff;padding:10px 14px;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.4);font-weight:700;display:flex;gap:10px;align-items:center}#verbar button{background:#5fbf3a;color:#fff;border:0;border-radius:8px;padding:6px 12px;font-weight:800}
 .bdhero:not([style]){height:clamp(120px,14vw,170px);background:radial-gradient(circle at 15% 0%,rgba(143,200,82,.35),transparent 55%),radial-gradient(circle at 90% 100%,rgba(79,123,232,.3),transparent 55%),linear-gradient(135deg,#1c2a1f,#121820)}.bdplain{position:absolute;left:18px;top:14px;color:#fff;font-size:clamp(18px,2.4vw,28px);font-weight:900;letter-spacing:.02em}
+.duosvg{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}.duosvg .duodot{pointer-events:auto;cursor:pointer}.duosvg .duoglow{filter:drop-shadow(0 0 3px #7dff5a)}#pitch .slot{z-index:2}
 </style>
 </head>
 <body>
 <div class="wrap" id="app"></div>
 <div id="layer"></div>
 <div id="fxl"></div>
-<script src="engine.js?v=26.42.1"></script>
-<script>var HANDOFF = '', TITLEURL = '', PUBURL = '', VERSION = 'Betaphase · v26.42.1', ENGVER = '26.42.1', PHASE = 'Betaphase';</script>
+<script src="engine.js?v=26.43.0"></script>
+<script>var HANDOFF = '', TITLEURL = '', PUBURL = '', VERSION = 'Betaphase · v26.43.0', ENGVER = '26.43.0', PHASE = 'Betaphase';</script>
 <script>
 
 var LITE = !!(window.matchMedia && (matchMedia('(pointer:coarse)').matches || (navigator.maxTouchPoints > 0 && !matchMedia('(hover:hover)').matches))); if (LITE) document.documentElement.classList.add('lite');
@@ -3514,7 +3515,8 @@ function coRole(p) {
   if (!R.length && bench) R.push(['🪑', 'Ersatzspieler', 'Wichtige Option von der Bank.', '#d9a03f']);
   if (!R.length) R.push(['➖', 'Ohne Rolle', 'Spielt aktuell keine Rolle – Leihe oder Verkauf prüfen.', '#9aa39a']);
   var m = R[0];
-  return '<div class="box corole" style="box-shadow:inset 4px 0 0 ' + m[3] + '"><div class="xs muted">🧑‍🏫 Einschätzung des Co-Trainers</div><div class="row" style="gap:8px;margin-top:4px;flex-wrap:wrap">' + R.map(function (r, i) { return '<span class="pill" style="font-size:' + (i ? 11 : 13) + 'px;background:' + r[3] + '22;color:' + r[3] + ';border:1px solid ' + r[3] + '66">' + r[0] + ' ' + r[1] + '</span>'; }).join('') + '</div><div class="small" style="margin-top:6px">' + esc(m[2]) + '</div></div>';
+  var tp = ((V.duo || {}).top || {})[p.id] || [], tpH = tp.length ? '<div class="xs muted" style="margin-top:8px">🤝 Blindes Verständnis mit</div>' + tp.map(function (t) { return '<div class="row sp small" style="margin-top:3px"><span>' + esc(t[0]) + ' <span class="xs muted">' + t[2] + ' Spiele</span></span><b style="color:' + (t[1] >= 75 ? '#3fae2a' : t[1] >= 50 ? '#5fbf3a' : t[1] >= 25 ? '#c9a227' : '#8a93a3') + '">' + t[1] + ' %</b></div>'; }).join('') : '';
+  return '<div class="box corole" style="box-shadow:inset 4px 0 0 ' + m[3] + '"><div class="xs muted">🧑‍🏫 Einschätzung des Co-Trainers</div><div class="row" style="gap:8px;margin-top:4px;flex-wrap:wrap">' + R.map(function (r, i) { return '<span class="pill" style="font-size:' + (i ? 11 : 13) + 'px;background:' + r[3] + '22;color:' + r[3] + ';border:1px solid ' + r[3] + '66">' + r[0] + ' ' + r[1] + '</span>'; }).join('') + '</div><div class="small" style="margin-top:6px">' + esc(m[2]) + '</div>' + tpH + '</div>';
 }
 function relPop(id) { var p = V.players.filter(function (x) { return x.id === id; })[0]; pop('<h2>Vertrag auflösen?</h2><div class="muted small">' + esc(p.n) + ' verlässt den Verein. Es wird eine Abfindung fällig (halbes Restgehalt).</div><div class="row" style="margin-top:14px"><button class="red" style="flex:1" onclick="act(\'release\',{pid:' + id + '})">Auflösen</button><button style="flex:1" onclick="playerPop(' + id + ')">Zurück</button></div>'); }
 
@@ -3555,10 +3557,11 @@ function pitchBG() {
 function tAufst() {
   newMarkTab();
   var L = V.lineup, pos = FPOS[L.form] || FPOS['4-4-2'];
-  var h = '<div class="box" style="margin:0"><h3 style="margin:0">🧩 Aufstellung</h3>' +
-    '<div class="pitch" id="pitch" style="margin-top:12px">' + pitchBG();
+  var h = '<div class="box" style="margin:0"><div class="row sp"><h3 style="margin:0">🧩 Aufstellung</h3>' + (V.duo ? '<span class="pill" title="Blindes Verständnis: Durchschnitt aller Nachbarn in der Startelf. Steigt mit gemeinsamen Spielen (Abwehrkette schneller), Trainingslager geben einen Schub, Pausen kosten.">🤝 Eingespieltheit ' + V.duo.avg + ' %</span>' : '') + '</div>' +
+    '<div class="pitch" id="pitch" style="margin-top:12px">' + pitchBG() + '@@DUO@@';
+  var sP = {};
   L.slots.forEach(function (s, i) {
-    var p = pos[i].slice(); if (s.pos === 'TW') p[1] -= 2; else if (/^(DM|AM|OM)$/.test(s.pos)) p[1] -= 3.5;
+    var p = pos[i].slice(); if (s.pos === 'TW') p[1] -= 2; else if (/^(DM|AM|OM)$/.test(s.pos)) p[1] -= 3.5; if (s.pid) sP[s.pid] = p;
     var pl = V.players.filter(function (q) { return q.id === s.pid; })[0];
     if (!pl) { var ms = s.missing; h += '<div class="slot" data-slot="' + i + '" style="left:' + p[0] + '%;top:' + p[1] + '%" onclick="slotMenu(' + i + ',event)"><div class="dot" style="background:rgba(0,0,0,.45);border:2px dashed var(--r);color:#fff;font-size:12px">frei</div><div class="nm" style="background:rgba(160,30,30,.85)">' + s.pos + ' besetzen</div>' + (ms ? '<div class="xs" style="margin-top:2px;color:#fff;text-shadow:0 1px 2px #000">' + (ms.why === 'inj' ? '🚑' : ms.why === 'ban' ? '🟥' : '↗') + ' ' + esc(ms.n.split(' ').slice(-1)[0]) + '</div>' : '') + '</div>'; return; }
     var sc = strCls(s.r); var bg = sc === 'g' ? 'var(--g)' : sc === 'y' ? 'var(--y)' : 'var(--r)'; var w = s.fitPct < 90 ? ' warn' : '';
@@ -3569,6 +3572,12 @@ function tAufst() {
       '<div class="xichips"><span class="wchip" title="Alter">' + pl.age + ' J.</span><span class="wchip" title="Fitness">💪 ' + pl.fit + '</span><span class="wchip" title="Form">' + (pl.form > 0 ? '📈 +' : pl.form < 0 ? '📉 ' : '➖ ') + Math.round(pl.form) + '</span></div><div class="xistars">' + stars(pl.talLo, pl.talHi).replace('class="stars"', 'class="stars xs5"') + '</div></div>';
   });
   h += '</div>' + (L.slots.some(function (s) { return s.unavail; }) ? '<div class="warnbox">In deiner Startelf ist ein Platz frei – ein Spieler ist verletzt oder gesperrt. Tippe auf „frei“ und wähle einen Ersatz.</div>' : '');
+  // Blindes Verständnis: Linien zwischen Nachbarn, Farbe nach Eingespieltheit
+  var DU = V.duo || { pairs: [] }, dCol = function (v) { return v >= 75 ? '#7dff5a' : v >= 50 ? '#8fc852' : v >= 25 ? '#ffd34d' : 'rgba(255,255,255,.45)'; }, nmOf = function (id) { var q = V.players.filter(function (x) { return x.id === id; })[0]; return q ? q.n.split(' ').slice(-1)[0] : ''; };
+  // Endpunkte = Trikotmitte (aus dem fertigen Layout gemessen, da die Slot-Mitte unterhalb des Trikots liegt)
+  setTimeout(function () { var pt = $('#pitch'), sv = $('#duosvg'); if (!pt || !sv) return; var R0 = pt.getBoundingClientRect(); if (!R0.width) return; L.slots.forEach(function (s0, i) { var j = pt.querySelector('.slot[data-slot="' + i + '"] .jers, .slot[data-slot="' + i + '"] .dot'); if (!j || !s0.pid) return; var r = j.getBoundingClientRect(); sP[s0.pid] = [(r.left + r.width / 2 - R0.left) / R0.width * 100, (r.top + r.height / 2 - R0.top) / R0.height * 100]; }); sv.innerHTML = duoLines(); }, 0);
+  var duoLines = function () { return DU.pairs.map(function (q) { var A = sP[q.a], B = sP[q.b]; if (!A || !B) return ''; var c = dCol(q.v), tt = nmOf(q.a) + ' & ' + nmOf(q.b) + ' – ' + q.v + ' % Verständnis · ' + (q.gp || 0) + ' Spiele zusammen'; return '<line x1="' + A[0] + '" y1="' + A[1] + '" x2="' + B[0] + '" y2="' + B[1] + '" stroke="' + c + '" stroke-width="' + (q.v >= 50 ? 3.5 : 2.5) + '" stroke-linecap="round" vector-effect="non-scaling-stroke" opacity="' + (q.v ? 0.95 : 0.5) + '"' + (q.v >= 75 ? ' class="duoglow"' : '') + (q.v ? '' : ' stroke-dasharray="4 5"') + '><title>' + esc(tt) + '</title></line><circle cx="' + ((A[0] + B[0]) / 2) + '" cy="' + ((A[1] + B[1]) / 2) + '" r="1.6" fill="' + c + '" class="duodot" onclick="event.stopPropagation();toast(\'' + esc(tt).replace(/'/g, '') + '\')"><title>' + esc(tt) + '</title></circle>'; }).join(''); };
+  h = h.replace('@@DUO@@', '<svg class="duosvg" id="duosvg" viewBox="0 0 100 100" preserveAspectRatio="none">' + duoLines() + '</svg>');
   var xiP = L.slots.map(function (s) { return V.players.filter(function (q) { return q.id === s.pid; })[0]; }).filter(Boolean);
   // Aufgaben mit dem passenden Wert aus der Spielerinfo: Kapitän = Erfahrung, Elfmeter = Elfmeter, Freistoß = Distanzschüsse & Technik, Ecken = Flanken
   var tVal = function (p, k) { var x = p.skx || {}, q = x.sk || {}; return k === 'c' ? (x.ex || 1) * 20 : k === 'p' ? q.elf || q.sch || 0 : k === 'f' ? Math.round(((q.dis || q.sch || 0) + (q.tec || 0)) / 2) : q.fla || 0; };

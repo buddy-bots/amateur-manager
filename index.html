@@ -901,8 +901,8 @@ html.lowfx{scroll-behavior:auto}
 <div class="wrap" id="app"></div>
 <div id="layer"></div>
 <div id="fxl"></div>
-<script src="engine.js?v=26.42.0"></script>
-<script>var HANDOFF = '', TITLEURL = '', PUBURL = '', VERSION = 'Betaphase · v26.42.0', ENGVER = '26.42.0', PHASE = 'Betaphase';</script>
+<script src="engine.js?v=26.42.1"></script>
+<script>var HANDOFF = '', TITLEURL = '', PUBURL = '', VERSION = 'Betaphase · v26.42.1', ENGVER = '26.42.1', PHASE = 'Betaphase';</script>
 <script>
 
 var LITE = !!(window.matchMedia && (matchMedia('(pointer:coarse)').matches || (navigator.maxTouchPoints > 0 && !matchMedia('(hover:hover)').matches))); if (LITE) document.documentElement.classList.add('lite');
@@ -3960,10 +3960,10 @@ function imgMap(cfg, bgU) {
   return o + '<div class="imhd"><b>' + esc(cfg.hub) + '</b><span>' + built + ' / ' + n + ' ' + esc(cfg.unit || 'Bereiche') + ' aktiv</span></div></div>';
 }
 function campusScene(cfg) {
-  var objs = cfg.objs, n = objs.length, cols = n <= 4 ? 2 : n <= 9 ? 3 : n <= 12 ? 4 : 5, rows = Math.ceil(n / cols), cs = n > 12 ? 96 : 110, a = cs * 0.34, o = '';
+  var objs = cfg.objs, n = objs.length, cols = n <= 4 ? 2 : n <= 9 ? 3 : n <= 12 ? 4 : 5, rows = Math.ceil(n / cols), cs = n > 12 ? 150 : 175, a = cs * 0.3, o = ''; // groß und über die ganze Karte verteilt
   // natürlicher: versetzte Reihen + leichte, feste Verschiebung je Gebäude (kein Schachbrett)
   var gx = function (j) { var r = Math.floor(j / cols); return ((j % cols) - (cols - 1) / 2 + (r % 2 ? 0.32 : -0.12)) * cs + (((j * 53) % 17) - 8) / 8 * cs * 0.12; }, gy = function (j) { return (Math.floor(j / cols) - (rows - 1) / 2) * cs * 1.04 + (((j * 29) % 13) - 6) / 6 * cs * 0.1; };
-  var ex = cols * cs / 2 + 40, ey = rows * cs / 2 + 40, LW = 200, W = Math.max(860, (ex + ey) * 2 + 140) + LW * 2, H = Math.max(500, (ex + ey) + 190), cx = W / 2, cy = H / 2 + 22, P = function (x, y, z) { return isoP(cx, cy, x, y, z); };
+  var ex = cols * cs / 2 + 20, ey = rows * cs / 2 + 20, LW = 24, W = Math.max(860, (ex + ey) * 2 + 60) + LW * 2, H = Math.max(500, (ex + ey) + 120), cx = W / 2, cy = H / 2 + 22, P = function (x, y, z) { return isoP(cx, cy, x, y, z); };
   var rnd = function (k) { var x = Math.sin(k * 127.1 + n * 311.7) * 43758.5453; return x - Math.floor(x); };
   // ganzes Fenster = Gelände
   o += '<defs><radialGradient id="grsF" cx="50%" cy="45%" r="75%"><stop offset="0" stop-color="#8fc063"/><stop offset=".7" stop-color="#73a64c"/><stop offset="1" stop-color="#5a8a3a"/></radialGradient><pattern id="grsN" width="14" height="14" patternUnits="userSpaceOnUse"><path d="M2 12 l1 -4 M8 6 l1 -4 M11 13 l1 -3" stroke="#5f9440" stroke-width="1" opacity=".5"/></pattern><linearGradient id="wtr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5fb6e8"/><stop offset="1" stop-color="#2f7fc0"/></linearGradient></defs>';
@@ -3992,19 +3992,14 @@ function campusScene(cfg) {
     if (st0 === 'bld') { var cb = P(x0, y0, 40); mark = '<text x="' + cb[0] + '" y="' + cb[1] + '" text-anchor="middle" font-size="18">🏗️</text>'; }
     var bvv = cfg.bv ? cfg.bv(q[0]) : null; if (bvv && bvv.job) mark = bvMark(P, x0, y0, bvv);
     objsSvg.push([cp[1], '<g class="yo sc md ' + st0 + '" data-id="' + q[0] + '" onmouseenter="' + cfg.fn + '(\'' + q[0] + '\')" onclick="' + cfg.fn + '(\'' + q[0] + '\',1)">' + plot + '<g class="scr"' + (st0 === 'lk' ? ' opacity=".7"' : st0 === 'off' ? ' opacity=".92"' : '') + '>' + g + '</g>' + mark + '</g>']);
-    var an = P(x0, y0, 26); labs.push({ ax: an[0], ay: an[1], q: q, ico: ico, sub: sub, st: st0, bvv: bvv });
+    var an = P(x0, y0, 0); labs.push({ ax: an[0], ay: an[1] + a * 0.62, q: q, ico: ico, sub: sub, st: st0, bvv: bvv });
   });
   objsSvg.sort(function (u, v) { return u[0] - v[0]; }).forEach(function (x) { o += x[1]; }); o += '<rect width="' + W + '" height="' + H + '" fill="url(#grsV)" pointer-events="none"/>';
   // Die anderen Bereiche angedeutet in den oberen Ecken – Klick führt hin
   (cfg.links || []).slice(0, 2).forEach(function (L, i) { var bx = i ? W - LW - 70 : LW + 70, by = 70, LP2 = function (x, y, z) { return isoP(bx, by, x, y, z); }, g2 = gBuild(L[3] || 'house', LP2, 22, i + 3) + gBuild(L[4] || 'office', function (x, y, z) { return isoP(bx + (i ? -46 : 46), by + 16, x, y, z); }, 16, i + 5);
     o += '<g class="maplink" style="cursor:pointer" onclick="go(\'' + L[2] + '\')"><title>Zu: ' + esc(L[0]) + '</title><ellipse cx="' + (bx + (i ? -23 : 23)) + '" cy="' + (by + 14) + '" rx="78" ry="34" fill="#ffffff" opacity=".12"/><g opacity=".55">' + monoize(g2, 0.05, 0.8) + '</g>' + mdLabel(bx + (i ? -23 : 23), by + 34, L[1], (i ? '' : '← ') + L[0] + (i ? ' →' : ''), 'Bereich öffnen', 'on', 0) + '</g>'; });
-  // Beschriftung außerhalb der Grafik: links/rechts in Spalten, mit gestrichelter Linie zum Gebäude
-  var lw = function (L) { var lv = L.bvv && L.bvv.lv ? L.bvv.lv : 0, cw = lv ? 32 : (L.st === 'bld' || L.st === 'lk' || L.st === 'off') ? 20 : 0; return L.q[1].length * 6.9 + 26 + cw; };
-  [labs.filter(function (L) { return L.ax < cx; }), labs.filter(function (L) { return L.ax >= cx; })].forEach(function (G, side) { G.sort(function (a, b) { return a.ay - b.ay; }); var gap = 40, y0 = Math.max(130, Math.min(G.length ? G[0].ay - 11 : 130, H - 30 - G.length * gap)), ys = [];
-    G.forEach(function (L, i) { var y = Math.max(L.ay - 11, i ? ys[i - 1] + gap : y0); ys.push(y); });
-    var over = ys.length ? ys[ys.length - 1] - (H - 40) : 0; if (over > 0) ys = ys.map(function (y) { return Math.max(20, y - over); });
-    G.forEach(function (L, i) { var w = lw(L), y = ys[i], lx = side ? W - LW + 14 + w / 2 : LW - 14 - w / 2, ex2 = side ? W - LW + 14 : LW - 14, col = L.st === 'on' ? '#d8f5b8' : L.st === 'bld' ? '#f0c24b' : L.st === 'lk' ? '#e2e6ec' : '#bfe1ff';
-      o += '<g class="mdlab" onmouseenter="' + cfg.fn + '(\'' + L.q[0] + '\')" onclick="' + cfg.fn + '(\'' + L.q[0] + '\',1)" style="cursor:pointer"><path d="M' + ex2.toFixed(1) + ' ' + (y + 11).toFixed(1) + ' L' + (side ? ex2 - 26 : ex2 + 26).toFixed(1) + ' ' + (y + 11).toFixed(1) + ' L' + L.ax.toFixed(1) + ' ' + L.ay.toFixed(1) + '" fill="none" stroke="' + col + '" stroke-width="1.6" stroke-dasharray="4 4" opacity=".95"/><circle cx="' + L.ax.toFixed(1) + '" cy="' + L.ay.toFixed(1) + '" r="3.5" fill="' + col + '" stroke="#0c0f15" stroke-width="1.5"/>' + mdLabel(lx, y, L.ico, L.q[1], L.sub, L.st, L.bvv && L.bvv.lv ? L.bvv.lv : 0) + (L.bvv && L.bvv.job ? bvBar(lx, y + 25, L.bvv) : '') + '</g>'; }); });
+  // Beschriftung direkt unter dem Gebäude
+  labs.forEach(function (L) { o += '<g class="mdlab" onmouseenter="' + cfg.fn + '(\'' + L.q[0] + '\')" onclick="' + cfg.fn + '(\'' + L.q[0] + '\',1)" style="cursor:pointer">' + mdLabel(L.ax, L.ay, L.ico, L.q[1], L.sub, L.st, L.bvv && L.bvv.lv ? L.bvv.lv : 0) + (L.bvv && L.bvv.job ? bvBar(L.ax, L.ay + 25, L.bvv) : '') + '</g>'; });
   o += '<g transform="translate(' + (W / 2) + ',26)"><rect x="-150" y="-16" width="300" height="40" rx="20" fill="rgba(255,255,255,.9)"/><text text-anchor="middle" font-size="12" font-weight="900" letter-spacing="2" fill="#1f2b1f">' + esc(cfg.hub.toUpperCase()) + '</text><text y="16" text-anchor="middle" font-size="10" fill="#5e6a5a">' + built + ' / ' + n + ' ' + esc(cfg.unit || 'Bereiche') + ' aktiv · grau = noch nicht gebaut</text></g>';
   return '<svg viewBox="0 0 ' + W + ' ' + H + '" class="ymap scene mdl" style="background:#6a9c45;display:block;width:100%;height:auto;border-radius:14px">' + o + '</svg>';
 }

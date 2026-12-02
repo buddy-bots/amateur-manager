@@ -148,11 +148,12 @@ var QRG = (function () {
 var POPTOP = null, LASTT = 0, CLOSET = 0;
 function pop(html, opts) {
   opts = opts || {}; if (!opts.dark && html.indexOf('evw') < 0) html = '<div class="evw">' + html + '</div>';
-  if (CHAIN && opts.lock) html = chainBar() + html;
   var was = $('#pop'), keepTop = was && opts.y == null && !opts.fresh ? was.offsetTop : (!was && opts.y == null && Date.now() - CLOSET < 600 && POPTOP != null ? POPTOP : null), keepLeft = was && was.style.transform === 'none' ? was.style.left : null;
   var h = Math.max(document.documentElement.scrollHeight, document.body.scrollHeight), sy = window.scrollY || 0, vh = window.innerHeight || 800;
   $('#layer').innerHTML = '<div class="ov" id="ov" style="height:' + h + 'px"></div><div class="pop ' + (opts.wide ? 'wide ' : '') + (opts.xwide ? 'xwide ' : '') + (opts.fit ? 'fit ' : '') + (opts.cls ? opts.cls + ' ' : '') + (opts.dark ? '' : 'wt') + '" id="pop">' + (opts.lock ? '' : '<button class="x" onclick="closePop()">×</button>') + html + '</div>';
-  var p = $('#pop'); if (opts.bg != null) p.style.setProperty('background', opts.bg ? 'linear-gradient(rgba(0,0,0,.1),rgba(0,0,0,.4)),url("' + opts.bg + '") center/cover no-repeat' : 'radial-gradient(circle at 30% 20%,#2e6b3a,#0d140d 70%)', 'important'); var ph = p.offsetHeight, recent = Date.now() - LASTT < 900, y;
+  var p = $('#pop'); if (opts.bg != null) p.insertAdjacentHTML('afterbegin', '<div class="popbg" style="background:' + (opts.bg ? 'linear-gradient(rgba(0,0,0,.1),rgba(0,0,0,.4)),url(&quot;' + opts.bg + '&quot;) center/cover no-repeat' : 'radial-gradient(circle at 30% 20%,#2e6b3a,#0d140d 70%)') + '"></div>');
+  // Fortschrittsleiste: immer an derselben Stelle – Saisonstart oben auf dem Titelbild (Höhe der Vollbild/Home-Buttons), Saisonabschluss oben im Bild-Popup
+  var cbO = $('#chbar'); if (cbO) cbO.remove(); if (typeof CHAIN !== 'undefined' && CHAIN && opts.lock) { var cbH = chainBar(); if (cbH) { if (CHAIN.end) p.insertAdjacentHTML('afterbegin', cbH); else document.body.insertAdjacentHTML('beforeend', cbH.replace('class="chbar"', 'class="chbar fix" id="chbar"')); } } var ph = p.offsetHeight, recent = Date.now() - LASTT < 900, y;
   if (keepTop != null) y = keepTop;
   else if (opts.y != null) y = opts.y;
   else if (opts.above && recent) y = LASTY - ph - 14;
@@ -171,7 +172,7 @@ function pop(html, opts) {
   var f = p.querySelector('input'); if (f && !opts.nofocus && !LITE && !(navigator.maxTouchPoints > 0)) try { f.focus({ preventScroll: true }); } catch (e) {}
   return p;
 }
-function closePop() { var mf = $('#demapf'); if (mf) mf.remove(); document.body.classList.remove('spop'); if ($('#pop')) { POPTOP = $('#pop').offsetTop; CLOSET = Date.now(); } $('#layer').innerHTML = ''; }
+function closePop() { var mf = $('#demapf'); if (mf) mf.remove(); var cbX = $('#chbar'); if (cbX) cbX.remove(); document.body.classList.remove('spop'); if ($('#pop')) { POPTOP = $('#pop').offsetTop; CLOSET = Date.now(); } $('#layer').innerHTML = ''; }
 /* Wirkungs-Karte, schief an der Klickstelle */
 // Kurz-Rückmeldungen erscheinen als Nachricht oben rechts (wie in der Call Up)
 function fxCard(title, list, x, y) {

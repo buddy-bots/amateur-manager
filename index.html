@@ -893,14 +893,15 @@ html.lowfx{scroll-behavior:auto}
 .bdlinks{position:absolute;top:12px;right:12px;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;z-index:2}.bdlink{all:unset;line-height:1.3;padding:6px 12px;border-radius:999px;background:rgba(10,13,18,.6);color:#fff;font-size:12px;font-weight:800;cursor:pointer;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.2)}.bdlink:hover{background:rgba(95,191,58,.75)}
 .bdstat{position:absolute;left:16px;right:16px;bottom:14px;display:flex;align-items:flex-end;gap:22px;color:#fff;z-index:2;line-height:1.2}.bdstat>div:not(.bdprog){display:flex;flex-direction:column}.bdstat b{font-size:30px;font-weight:900}.bdstat b small{font-size:15px;opacity:.7}.bdstat span{font-size:11px;letter-spacing:.08em;text-transform:uppercase;opacity:.85}.bdprog{flex:1;height:8px;border-radius:4px;background:rgba(255,255,255,.25);overflow:hidden;margin-bottom:6px}.bdprog i{display:block;height:100%;background:linear-gradient(90deg,#8fc852,#5fbf3a)}
 @media(max-width:640px){.bdgrid{grid-template-columns:repeat(2,minmax(0,1fr))!important}.bdstat b{font-size:24px}}
+#verbar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#1f2b1f;color:#fff;padding:10px 14px;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.4);font-weight:700;display:flex;gap:10px;align-items:center}#verbar button{background:#5fbf3a;color:#fff;border:0;border-radius:8px;padding:6px 12px;font-weight:800}
 </style>
 </head>
 <body>
 <div class="wrap" id="app"></div>
 <div id="layer"></div>
 <div id="fxl"></div>
-<script src="engine.js?v=26.41.0"></script>
-<script>var HANDOFF = '', TITLEURL = '', PUBURL = '', VERSION = 'Betaphase · v26.41.0', ENGVER = '26.41.0', PHASE = 'Betaphase';</script>
+<script src="engine.js?v=26.41.1"></script>
+<script>var HANDOFF = '', TITLEURL = '', PUBURL = '', VERSION = 'Betaphase · v26.41.1', ENGVER = '26.41.1', PHASE = 'Betaphase';</script>
 <script>
 
 var LITE = !!(window.matchMedia && (matchMedia('(pointer:coarse)').matches || (navigator.maxTouchPoints > 0 && !matchMedia('(hover:hover)').matches))); if (LITE) document.documentElement.classList.add('lite');
@@ -2041,6 +2042,10 @@ function keyGo(next) {
   loading(true); game('keyRedeem', { code: c }).then(function () { loading(false); closePop(); toast('✅ Freigeschaltet – viel Spaß!'); if (next === 'load') startLoad(); else startNew(); }).catch(function (x) { loading(false); toast(x.message, true); });
 }
 function keyAsk() { closePop(); if (typeof waOpen === 'function' && TOKEN && S && V && ST.screen === 'game') { waOpen(WA_DEV); setTimeout(function () { var i = $('#watx'); if (i) { i.value = 'Hallo, ich möchte jemanden einladen und bräuchte dafür einen Zugangscode. Für: '; i.focus(); } }, 400); } else toast('Schreib dem Entwickler im Spiel über die Call Up → Entwickler.'); }
+
+// Neue Version automatisch laden: der Browser (v. a. Tablet/Home-Bildschirm) hält die Seite sonst im Zwischenspeicher
+function verCheck() { fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) { var m = /ENGVER = '([^']+)'/.exec(t); var first = !verCheck.done; verCheck.done = 1; if (!m || m[1] === ENGVER) return; if (first) { location.replace(location.pathname + '?v=' + m[1]); return; } // direkt nach dem Öffnen sofort neu laden, später nur Hinweis (z. B. nicht mitten im Live-Spiel) if ($('#verbar')) return; var b = document.createElement('div'); b.id = 'verbar'; b.innerHTML = '🔄 Neue Version ' + m[1] + ' verfügbar <button onclick="location.replace(location.pathname + \'?v=' + m[1] + '\')">Jetzt laden</button>'; document.body.appendChild(b); }).catch(function () { }); }
+setTimeout(verCheck, 4000); setInterval(verCheck, 5 * 60000); document.addEventListener('visibilitychange', function () { if (!document.hidden) verCheck(); });
 
 
 /* ===================================================================== Spiel-Rahmen */

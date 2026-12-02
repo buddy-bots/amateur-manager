@@ -346,7 +346,9 @@ async function flReward(userId: string, profile: any) {
     const ids = (frs || []).map((f: any) => f.user_id === userId ? f.friend_id : f.user_id).filter((x: string) => x && x !== userId);
     let others: any[] = [];
     if (ids.length) { const { data: ws } = await admin.from('fl_week').select('user_id, pts').eq('week', last).in('user_id', ids); others = ws || []; }
-    if (!others.length) { await admin.from('fl_week').update({ rewarded: true }).eq('user_id', userId).eq('week', last); return null; }
+    // Wertung nur, wenn mindestens 3 aktiv spielen (ich + 2 Freunde mit Punkten in der Woche); mehr Freunde sind kein Nachteil
+    others = others.filter((o: any) => (o.pts || 0) > 0);
+    if (others.length < 2 || !(mine.pts > 0)) { await admin.from('fl_week').update({ rewarded: true }).eq('user_id', userId).eq('week', last); return null; }
     const rank = 1 + others.filter((o: any) => o.pts > mine.pts).length, n = others.length + 1, xp = [0, 100, 60, 30][rank] || 0;
     await admin.from('fl_week').update({ rewarded: true, rank }).eq('user_id', userId).eq('week', last);
     if (xp) await addXp(userId, profile, xp);

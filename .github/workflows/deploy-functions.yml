@@ -30,10 +30,8 @@ jobs:
         run: |
           node tools/build-engine.mjs
           node tools/test-engine.mjs
-      - uses: supabase/setup-cli@v1
-        with:
-          version: latest
       - name: Funktion "game" deployen
         # Die Funktion prüft das Login selbst (auth.getUser), daher ohne Gateway-JWT-Prüfung,
         # damit CORS-Vorabanfragen (OPTIONS) durchgehen.
-        run: supabase functions deploy game --project-ref "$PROJECT_REF" --no-verify-jwt --yes
+        # CLI über npm statt setup-cli: setup-cli fragt GitHub nach der neuesten Version und scheitert dabei oft am Rate-Limit.
+        run: npx --yes supabase@latest functions deploy game --project-ref "$PROJECT_REF" --no-verify-jwt --yes

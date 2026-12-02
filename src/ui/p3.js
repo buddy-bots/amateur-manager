@@ -634,7 +634,7 @@ function skRing(v, lbl, o) {
     (hid ? '' : '<circle class="ska" cx="' + sz / 2 + '" cy="' + sz / 2 + '" r="' + r + '" fill="none" stroke="' + col + '" stroke-width="6" stroke-linecap="round" stroke-dasharray="' + (C * Math.max(0.02, Math.min(1, f))).toFixed(1) + ' ' + C.toFixed(1) + '" transform="rotate(-90 ' + sz / 2 + ' ' + sz / 2 + ')"/>') +
     '<text x="50%" y="53%" dominant-baseline="middle" text-anchor="middle" font-size="' + (String(txt).length > 3 ? 11 : 15) + '" font-weight="800" fill="' + (hid ? '#999' : '#1f2b1f') + '" font-family="Montserrat,sans-serif">' + txt + '</text></svg><small>' + esc(lbl) + '</small></div>';
 }
-var SKGRP = [['tw', '🧤 Torwart'], ['phy', '⚡ Physis'], ['def', '🛡️ Defensive'], ['mid', '🎯 Mittelfeld'], ['off', '⚽ Angriff']];
+var SKGRP = [['tw', '🧤 Torwart'], ['phy', '⚡ Körperliches'], ['def', '🛡️ Defensive'], ['mid', '🎯 Mittelfeld'], ['off', '⚽ Angriff']];
 // Reihenfolge je Gruppe (Kopfball zählt für Defensive und Angriff)
 var SKORD = { phy: ['tem', 'aus', 'ant', 'phs'], def: ['zwk', 'gra', 'stl', 'kop', 'spo'], mid: ['fla', 'dis', 'pas', 'tec', 'kre'], off: ['sch', 'lfw', 'kop', 'dri', 'elf'] };
 function skOf(g) { var N = {}; MGR.SKL.forEach(function (s) { N[s[0]] = s; }); return SKORD[g] ? SKORD[g].map(function (k) { return N[k]; }).filter(Boolean) : MGR.SKL.filter(function (s) { return s[2] === g; }); }
@@ -658,6 +658,8 @@ function skSpider(sk, tw) { var cols = { tw: '#f0a73a', phy: '#4fa3e0', def: '#8
   if (known) o += '<polygon points="' + L.map(function (x, i) { return P(pt(i, Math.max(0.04, (x[2] || 0) / mx))); }).join(' ') + '" fill="rgba(143,200,82,.28)" stroke="#8fc852" stroke-width="1.6" stroke-linejoin="round"/>' + L.map(function (x, i) { var q = pt(i, Math.max(0.04, (x[2] || 0) / mx)); return '<circle cx="' + q[0].toFixed(1) + '" cy="' + q[1].toFixed(1) + '" r="2.2" fill="' + cols[x[0]] + '"/>'; }).join('');
   else o += '<text x="80" y="84" text-anchor="middle" font-size="9" fill="#9aa39a">noch unbekannt</text>';
   return o + '</svg>'; }
+// Silhouette eines Spielers (bzw. Torwarts mit Handschuhen)
+function silSVG(pos) { var tw = pos === 'TW'; return '<svg viewBox="0 0 120 260" class="silsvg"><defs><linearGradient id="silg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8b97a8" stop-opacity=".75"/><stop offset="1" stop-color="#8b97a8" stop-opacity=".25"/></linearGradient></defs><g fill="url(#silg)"><circle cx="60" cy="24" r="17"/><path d="M38 46 Q60 40 82 46 L96 58 Q104 66 106 84 L110 120 Q111 128 104 129 Q98 129 97 121 L92 88 L88 82 L88 132 Q88 140 86 146 L84 150 L36 150 L34 146 Q32 140 32 132 L32 82 L28 88 L23 121 Q22 129 16 129 Q9 128 10 120 L14 84 Q16 66 24 58 Z"/><path d="M36 152 L58 152 L56 236 Q56 246 46 247 Q38 247 38 238 L36 196 Z"/><path d="M62 152 L84 152 L84 196 L82 238 Q82 247 74 247 Q64 246 64 236 Z"/><ellipse cx="44" cy="250" rx="13" ry="6"/><ellipse cx="76" cy="250" rx="13" ry="6"/>' + (tw ? '<circle cx="16" cy="132" r="9"/><circle cx="104" cy="132" r="9"/>' : '<circle cx="96" cy="232" r="13" fill="#8b97a8" fill-opacity=".5"/>') + '</g></svg>'; }
 function skPanel(p, x, o) {
   o = o || {}; x = x || { sk: {} }; var sk = x.sk || {}, tw = p.pos === 'TW', tal = p.tal != null ? p.tal : p.talLo != null && p.talHi != null ? (p.talLo + p.talHi) / 2 : null, talK = p.talLo != null && p.talHi != null && p.talLo !== p.talHi;
   SKREF = null; var h = '<div class="skp"><div class="skrow">' + skRing(Math.round(p.str), 'Stärke', { col: V.xiAvg ? (p.str >= V.xiAvg + 2 ? '#5fbf3a' : p.str >= V.xiAvg - 2 ? '#e6c02e' : '#e2734f') : null, tip: 'Gesamtstärke (Farbe im Vergleich zu eurem Schnitt)' }) + (tal != null ? skRing(tal, 'Talent', { max: 5, txt: (talK ? p.talLo + '–' + p.talHi : String(tal).replace('.', ',')) + '★', col: '#f0c24b' }) : '') +
@@ -665,7 +667,11 @@ function skPanel(p, x, o) {
     skRing(x.ex != null ? x.ex : null, 'Erfahrung', { max: 5, txt: x.ex != null ? x.ex + '/5' : null, col: '#c77dff' }) + (p.fit != null ? skRing(p.fit, 'Fitness', { col: fcol(p.fit, 60, 80) }) : '') + skRing(x.rg != null ? x.rg : null, 'Regeneration', { tip: 'Wie schnell er sich erholt – sinkt mit dem Alter', col: '#4fa3e0' }) + '</div>';
   if (p.pot == null) h += '<div class="xs muted" style="text-align:center;margin:-2px 0 6px">🔒 Potenzial ab Scouting-Score 40 sichtbar</div>';
   SKREF = p.str; var hasAll = MGR.SKL.every(function (s) { return sk[s[0]] != null; });
-  h += '<div class="skgrid">' + SKGRP.slice().sort(function (a, b) { return tw ? (b[0] === 'tw') - (a[0] === 'tw') : 0; }).map(function (g) { return '<div class="skg"><b class="xs">' + g[1] + '</b><div class="skrow sm">' + skOf(g[0]).map(function (s) { return skRing(sk[s[0]] != null ? sk[s[0]] : null, s[1], { sz: 52 }); }).join('') + '</div></div>'; }).join('') + '<div class="skg"><b class="xs">🕸️ Stärken nach Bereich</b>' + skSpider(sk, tw) + '</div></div>';
+  // Fähigkeiten als Liste: Name links, Wert rechts, dünner Balken darunter; je Bereich oben der Schnitt als Halbkreis
+  var rowB = function (lbl, v) { var c = v != null ? skCol(v) : '#666'; return '<div class="skb"><div class="skbt"><span>' + esc(lbl) + '</span><b style="color:' + c + '">' + (v != null ? v : '?') + '</b></div><i><u style="width:' + (v != null ? Math.max(3, Math.min(100, v)) : 0) + '%;background:' + c + '"></u></i></div>'; };
+  var gauge = function (v) { if (v == null) return '<div class="skgv off">?</div>'; var c = skCol(v), A = Math.PI * 26, f = Math.max(0.03, Math.min(1, v / 100)); return '<div class="skgv"><svg viewBox="0 0 64 38" width="64" height="38"><path d="M6 34 A26 26 0 0 1 58 34" fill="none" stroke="rgba(127,127,127,.25)" stroke-width="6" stroke-linecap="round"/><path d="M6 34 A26 26 0 0 1 58 34" fill="none" stroke="' + c + '" stroke-width="6" stroke-linecap="round" stroke-dasharray="' + (A * f).toFixed(1) + ' ' + A.toFixed(1) + '"/></svg><b style="color:' + c + '">' + v + '</b></div>'; };
+  var grpH = SKGRP.filter(function (g) { return tw ? true : g[0] !== 'tw'; }).sort(function (a, b) { return tw ? (b[0] === 'tw') - (a[0] === 'tw') : 0; }).map(function (g) { var L = skOf(g[0]).map(function (s0) { return [s0[1], sk[s0[0]] != null ? sk[s0[0]] : null]; }); if (g[0] === 'phy') L.push(['Fußball-IQ', x.iq != null ? x.iq : null]); var kn = L.filter(function (r) { return r[1] != null; }); return '<div class="skg"><div class="skgh"><b>' + g[1].replace(/^\S+\s/, '').toUpperCase() + '</b>' + gauge(kn.length ? Math.round(kn.reduce(function (a, r) { return a + r[1]; }, 0) / kn.length) : null) + '</div>' + L.map(function (r) { return rowB(r[0], r[1]); }).join('') + '</div>'; }).join('');
+  h += '<div class="skwrap"><div class="sksil">' + silSVG(p.pos) + '</div><div class="skgrid">' + grpH + '<div class="skg"><b class="xs">🕸️ Stärken nach Bereich</b>' + skSpider(sk, tw) + '</div></div></div>';
   var ipc = ['#5fbf3a', '#e6c02e', '#e25c5c'], wvc = ['#f0a73a', '#5fbf3a', '#9aa39a', '#4fa3e0'], einc = ['#5fbf3a', '#8fc852', '#9aa39a', '#e2734f'];
   var tb = function (ic, lbl, val, col, tip) { return '<div class="sktr"' + (tip ? ' title="' + esc(tip) + '"' : '') + '><small>' + ic + ' ' + lbl + '</small><b' + (col ? ' style="color:' + col + '"' : '') + '>' + (val != null ? esc(val) : '?') + '</b>' + (tip ? '<em>' + esc(tip) + '</em>' : '') + '</div>'; };
   h += '<div class="sktrs">' + tb('🧠', 'Persönlichkeit', x.pers != null ? MGR.PERS[x.pers][0] : null, null, x.pers != null ? MGR.PERS[x.pers][1] : '') + tb('🩹', 'Verletzungsanfälligkeit', x.ip != null ? ['gering', 'normal', 'hoch'][x.ip] : null, x.ip != null ? ipc[x.ip] : null, '') +
@@ -704,9 +710,9 @@ function posBox(p) {
 }
 function tplanBox(p) { var h = '';
   if (has('trainingsplan')) {
-    h += '<div class="box" style="margin-top:12px"><h3>Individueller Trainingsplan</h3><div class="row wr" style="gap:6px"><button class="sm ' + (!p.tp ? 'pri' : '') + '" onclick="act(\'tplan\',{pid:' + p.id + ',tp:\'\'})">Mannschaft</button>' + Object.keys(V.tplans).map(function (k) { return '<button class="sm ' + (p.tp === k ? 'pri' : '') + '" onclick="act(\'tplan\',{pid:' + p.id + ',tp:\'' + k + '\'})">' + esc(V.tplans[k]) + '</button>'; }).join('') + '</div>' +
+    h += '<details class="box ppdet"><summary><h3>🏋️ Individueller Trainingsplan</h3></summary><div class="row wr" style="gap:6px"><button class="sm ' + (!p.tp ? 'pri' : '') + '" onclick="act(\'tplan\',{pid:' + p.id + ',tp:\'\'})">Mannschaft</button>' + Object.keys(V.tplans).map(function (k) { return '<button class="sm ' + (p.tp === k ? 'pri' : '') + '" onclick="act(\'tplan\',{pid:' + p.id + ',tp:\'' + k + '\'})">' + esc(V.tplans[k]) + '</button>'; }).join('') + '</div>' +
       '<label>Umschulen auf (8 Wochen)</label><div class="row wr" style="gap:6px">' + Object.keys(PORD).filter(function (x) { return x !== p.pos; }).map(function (x) { return '<button class="sm ' + (p.retrain && p.retrain.to === x ? 'pri' : '') + '" onclick="act(\'tplan\',{pid:' + p.id + ',to:\'' + x + '\'})">' + x + '</button>'; }).join('') + (p.retrain ? '<button class="sm red" onclick="act(\'tplan\',{pid:' + p.id + ',to:\'\'})">Abbrechen (' + p.retrain.w + '/10)</button>' : '') + '</div>' +
-      '<div class="row wr" style="margin-top:10px"><button class="sm" onclick="act(\'foerder\',{pid:' + p.id + '})">' + (p.fp ? 'Kein Förderspieler mehr' : '⭐ Als Förderspieler') + '</button></div></div>';
+      '<div class="row wr" style="margin-top:10px"><button class="sm" onclick="act(\'foerder\',{pid:' + p.id + '})">' + (p.fp ? 'Kein Förderspieler mehr' : '⭐ Als Förderspieler') + '</button></div></details>';
   } else h += '<div class="hint">🔒 Individuelle Trainingspläne & Förderspieler ab Level ' + MGR.featLvl('trainingsplan') + '.</div>';
   return h; }
 // Statistik je Saison (aktuelle vorausgewählt, frühere wählbar)
@@ -725,25 +731,41 @@ function playerPop(id) {
   var h = '<div class="pp3"><div class="ppa"><div class="row"><span class="pb ' + p.pos + '">' + p.pos + '</span><h2 style="margin:0">' + esc(p.n) + '</h2></div><div class="xs muted" style="margin-top:4px">' + esc(V.dpn[p.pos]) + (false ? '' : '') + '</div>' +
     '<div class="grid" style="margin:12px 0;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px"><div class="kpi" style="min-height:0"><small>Stärke</small><b>' + p.strF + '</b></div><div class="kpi" style="min-height:0"><small>Talent</small>' + stars(p.talLo, p.talHi) + (p.pot ? '<div class="xs muted">Potenzial ' + p.pot + '</div>' : '<div class="xs muted">Potenzial 🔒</div>') + '</div><div class="kpi" style="min-height:0"><small>Marktwert</small><b style="font-size:14px">' + eurK(p.mw) + '</b></div></div>' +
     '<div class="grid ppk" style="margin:-4px 0 12px;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px"><div class="kpi"><small>Alter</small><b>' + p.age + '</b></div><div class="kpi"><small>Fitness</small><b style="color:' + fcol(p.fit, 60, 80) + '">' + p.fit + '</b></div><div class="kpi"><small>Form</small><b style="color:' + (p.form > 0 ? '#5fbf3a' : p.form < 0 ? '#e2734f' : 'inherit') + '">' + (p.form > 0 ? '+' : '') + p.form + '</b></div><div class="kpi"><small>Gehalt</small><b>' + eurK(p.sal) + '</b></div><div class="kpi"><small>Vertrag</small><b>06/' + String(p.ce).slice(-2) + '</b></div></div>' +
-    ppStatBox(p) + ppCarBox(p) + posBox(p) + tplanBox(p) + '</div><div class="ppb">' + skPanel(p, p.skx) +
+    ppStatBox(p) + ppCarBox(p) + posBox(p) + '</div><div class="ppb">' + skPanel(p, p.skx) +
     (p.inj || p.ban || p.loan || p.untouch ? '<div class="small" style="line-height:1.8;margin-top:6px">' + [p.inj ? '<span class="neg">Verletzt: noch ' + p.inj + ' Tage</span>' : '', p.ban ? '<span class="neg">Gesperrt: ' + p.ban + ' Spiel(e)</span>' : '', p.loan ? (p.loan.to ? 'Verliehen an ' + esc(p.loan.to) : 'Ausgeliehen von ' + esc(p.loan.from)) + ' bis Saisonende' : '', p.untouch ? '<span class="gelb">Unverkäuflich</span>' : ''].filter(Boolean).join('<br>') + '</div>' : '');
-  h += '</div><div class="ppc">';
+  h += '</div><div class="ppc">' + coRole(p);
   if (p.self) h += '<div class="hint">Das bist du – als Spielertrainer verlässt du den Verein nie und spielst ohne Gehalt.</div>';
   if (has('kapitaen')) h += '<div class="row wr" style="margin-top:10px"><button class="sm ' + (V.captain === p.id ? 'pri' : '') + '" onclick="act(\'captain\',{pid:' + p.id + '})">© Kapitän</button><button class="sm ' + (V.pen === p.id ? 'pri' : '') + '" onclick="act(\'pen\',{pid:' + p.id + '})">⚽ Elfmeterschütze</button></div>';
   if (!(p.loan && p.loan.from) && !p.self) {
-    h += '<div class="box" style="margin-top:12px"><h3>Vertrag verlängern</h3>' + (p.block ? '<div class="neg small">' + esc(p.n) + ' will nicht mehr verhandeln.</div>' :
-      '<div class="grid g2" style="gap:8px"><div><label>Neuer Vertrag bis</label><select id="eu">' + yrs.map(function (y) { return '<option value="' + y + '">06/' + y + '</option>'; }).join('') + '</select></div><div><label>Gehalt pro Monat (€)</label><input id="es" type="number" value="' + p.dem + '"></div></div><div class="hint">Er stellt sich ungefähr ' + eur(p.dem) + ' vor. Nach 3 Absagen bricht er ab.</div><button class="pri" style="margin-top:10px" onclick="extDo(' + p.id + ')">Angebot machen</button>') + '</div>';
+    h += '<details class="box ppdet"><summary><h3>✍️ Vertrag verlängern</h3></summary>' + (p.block ? '<div class="neg small">' + esc(p.n) + ' will nicht mehr verhandeln.</div>' :
+      '<div class="grid g2" style="gap:8px"><div><label>Neuer Vertrag bis</label><select id="eu">' + yrs.map(function (y) { return '<option value="' + y + '">06/' + y + '</option>'; }).join('') + '</select></div><div><label>Gehalt pro Monat (€)</label><input id="es" type="number" value="' + p.dem + '"></div></div><div class="hint">Er stellt sich ungefähr ' + eur(p.dem) + ' vor. Nach 3 Absagen bricht er ab.</div><button class="pri" style="margin-top:10px" onclick="extDo(' + p.id + ')">Angebot machen</button>') + '</details>';
   }
   if (!p.loan && !p.self) {
     if (has('transfers')) {
-      h += '<div class="box"><h3>Verkaufen' + (has('leihe') ? ' & Verleihen' : '') + '</h3>' + (V.window ? '' : '<div class="xs muted" style="margin-bottom:8px">' + esc(V.tm.txt) + '</div>') +
+      h += '<details class="box ppdet"><summary><h3>💶 Verkaufen' + (has('leihe') ? ' & Verleihen' : '') + '</h3></summary>' + (V.window ? '' : '<div class="xs muted" style="margin-bottom:8px">' + esc(V.tm.txt) + '</div>') +
         '<label>Transferliste – Wunschablöse (€)</label><div class="row"><input id="ta" type="number" value="' + (p.ask || p.mw) + '"><button onclick="act(\'list\',{pid:' + p.id + ',on:' + (!p.tl) + ',ask:+$(\'#ta\').value})">' + (p.tl ? 'Runter' : 'Drauf') + '</button></div>' +
         '<div class="row wr" style="margin-top:10px"><button ' + (V.window ? '' : 'disabled') + ' onclick="act(\'sellnow\',{pid:' + p.id + '})">Sofort verkaufen (' + eurK(p.mw * 0.6) + ')</button></div>' +
         (has('leihe') ? '<label>Verleihen – Leihgebühr (€)</label><div class="row"><input id="lf" type="number" value="' + Math.round(p.mw * 0.08) + '"><button ' + (V.window ? '' : 'disabled') + ' onclick="act(\'loanout\',{pid:' + p.id + ',fee:+$(\'#lf\').value})">Verleihen</button></div>' : '<div class="hint">🔒 Leihgeschäfte ab Level ' + MGR.featLvl('leihe') + '.</div>') +
-        '<div class="row wr" style="margin-top:12px"><button class="sm red" onclick="relPop(' + p.id + ')">Vertrag auflösen</button></div><div class="xs muted" style="margin-top:6px">Im Kader müssen immer mindestens 2 Torhüter und 13 Feldspieler bleiben.</div></div>';
+        '<div class="row wr" style="margin-top:12px"><button class="sm red" onclick="relPop(' + p.id + ')">Vertrag auflösen</button></div><div class="xs muted" style="margin-top:6px">Im Kader müssen immer mindestens 2 Torhüter und 13 Feldspieler bleiben.</div></details>';
     } else h += '<div class="hint">🔒 Verkaufen und Verträge auflösen ab Level ' + MGR.featLvl('transfers') + '.</div>';
   }
+  if (!p.self) h += tplanBox(p);
   pop(h + '</div></div>', { xwide: true, cls: 'pland' });
+}
+// Einschätzung des Co-Trainers: Rolle im Team
+function coRole(p) {
+  var P = V.players.filter(function (q) { return !q.ytTmp && !(q.loan && q.loan.to); }), byStr = P.slice().sort(function (a, b) { return b.str - a.str; }), rk = byStr.indexOf(p) + 1, avg = V.xiAvg || 0;
+  var topG = P.slice().sort(function (a, b) { return (b.g || 0) - (a.g || 0); })[0], topA = P.slice().sort(function (a, b) { return (b.a || 0) - (a.a || 0); })[0], bench = (V.benchIds || []).indexOf(p.id) >= 0, tal = p.talHi != null ? (p.talLo + p.talHi) / 2 : p.tal || 0;
+  var R = [];
+  if (rk && rk <= 2 && p.str >= avg + 3) R.push(['⭐', 'Starspieler', 'Einer der besten Spieler im Kader – um ihn herum bauen wir das Team.', '#f0c24b']);
+  if (topG === p && (p.g || 0) >= 3) R.push(['⚽', 'Top-Torjäger', 'Unser bester Torschütze in dieser Saison (' + p.g + ' Tore).', '#ef5f5f']);
+  if (topA === p && (p.a || 0) >= 3) R.push(['🎯', 'Top-Vorlagengeber', 'Bereitet die meisten Tore vor (' + p.a + ' Vorlagen).', '#c77dff']);
+  if (p.inXI && !R.length) R.push(['💪', 'Stammspieler', 'Fester Bestandteil der Startelf.', '#5fbf3a']);
+  if (p.age <= 21 && tal >= 3.5) R.push(['🌱', 'Einer für die Zukunft', 'Junger Spieler mit viel Talent – geduldig entwickeln.', '#4fa3e0']);
+  if (!R.length && bench) R.push(['🪑', 'Ersatzspieler', 'Wichtige Option von der Bank.', '#d9a03f']);
+  if (!R.length) R.push(['➖', 'Ohne Rolle', 'Spielt aktuell keine Rolle – Leihe oder Verkauf prüfen.', '#9aa39a']);
+  var m = R[0];
+  return '<div class="box corole" style="box-shadow:inset 4px 0 0 ' + m[3] + '"><div class="xs muted">🧑‍🏫 Einschätzung des Co-Trainers</div><div class="row" style="gap:8px;margin-top:4px;flex-wrap:wrap">' + R.map(function (r, i) { return '<span class="pill" style="font-size:' + (i ? 11 : 13) + 'px;background:' + r[3] + '22;color:' + r[3] + ';border:1px solid ' + r[3] + '66">' + r[0] + ' ' + r[1] + '</span>'; }).join('') + '</div><div class="small" style="margin-top:6px">' + esc(m[2]) + '</div></div>';
 }
 function relPop(id) { var p = V.players.filter(function (x) { return x.id === id; })[0]; pop('<h2>Vertrag auflösen?</h2><div class="muted small">' + esc(p.n) + ' verlässt den Verein. Es wird eine Abfindung fällig (halbes Restgehalt).</div><div class="row" style="margin-top:14px"><button class="red" style="flex:1" onclick="act(\'release\',{pid:' + id + '})">Auflösen</button><button style="flex:1" onclick="playerPop(' + id + ')">Zurück</button></div>'); }
 
@@ -1652,3 +1674,15 @@ function tSpons0() {
 // Nachfrage, bevor ein Talent die Academy verlässt
 function yDrop(id) { var y = (V.youth || []).filter(function (x) { return x.id === id; })[0]; if (!y) return;
   pop('<div class="ptitle"><span>👋</span><h2>Talent verabschieden?</h2></div><div class="small" style="margin-bottom:12px">Willst du <b>' + esc(y.n) + '</b> (' + y.pos + ', ' + y.age + ' J.) wirklich aus der Academy abgeben? Das lässt sich nicht rückgängig machen.</div><div class="row" style="gap:8px"><button style="flex:1" onclick="closePop()">Abbrechen</button><button class="red" style="flex:1" onclick="closePop();act(\'dropyouth\',{yid:' + id + '})">Ja, abgeben</button></div>'); }
+
+/* ---------- Vereinsrekorde (nur Pflichtspiele) */
+function tRekorde() {
+  var R = V.rec || {}, card = function (ic, t, r, big, body) { return '<div class="box rekc"><div class="rekh"><span class="rekic">' + ic + '</span><div><div class="xs muted">' + t + '</div><div class="rekv">' + (r ? big : '–') + '</div></div></div>' + (r ? body : '<div class="small muted">Noch kein Rekord – ' + (ic === '🧤' || ic === '🏟️' ? 'wird am Saisonende gewertet.' : 'ab 2 in einem Pflichtspiel.') + '</div>') + '</div>'; };
+  var who = function (r) { return '<div class="rekp"><b>' + esc(r.n) + '</b>' + (r.now ? '<span class="pill' + (r.now === V.club ? ' g' : '') + '" style="font-size:10px">' + (r.now === V.club ? 'spielt bei uns' : esc(r.now)) + '</span>' : '') + '</div>'; };
+  var game = function (r) { return '<div class="small muted" style="margin-top:4px">' + (r.home === false ? 'bei ' : 'gegen ') + esc(r.opp) + ' · ' + esc(r.res || '') + ' · ' + (r.comp || 'Liga') + ' · ' + dFull(r.d) + '</div>'; };
+  return '<div class="box"><h3>🏅 Vereinsrekorde</h3><div class="small muted">Es zählen nur Pflichtspiele (Liga und Pokal). Jeder neue Rekord bringt einen Manager Coin 🪙.</div></div><div class="grid g2" style="gap:12px">' +
+    card('⚽', 'Meiste Tore in einem Spiel', R.g, R.g && R.g.v + ' Tore', R.g && who(R.g) + game(R.g)) +
+    card('🎯', 'Meiste Vorlagen in einem Spiel', R.a, R.a && R.a.v + ' Vorlagen', R.a && who(R.a) + game(R.a)) +
+    card('🧤', 'Wenigste Gegentore in einer Saison', R.gk, R.gk && R.gk.v + ' Gegentore', R.gk && who(R.gk) + '<div class="small muted" style="margin-top:4px">Saison ' + R.gk.s + '/' + String(R.gk.s + 1).slice(2) + ' · ' + esc(R.gk.lg || '') + ' · ' + R.gk.gp + ' Ligaspiele</div>') +
+    card('🏟️', 'Höchster Zuschauerschnitt', R.att, R.att && num(R.att.v) + ' im Schnitt', R.att && '<div class="small muted" style="margin-top:4px">Saison ' + R.att.s + '/' + String(R.att.s + 1).slice(2) + ' · ' + esc(R.att.lg || '') + ' · ' + R.att.gp + ' Heimspiele</div>') + '</div>';
+}

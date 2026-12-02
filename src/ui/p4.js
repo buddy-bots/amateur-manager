@@ -1768,3 +1768,7 @@ function ownSupPop(n) { var c = V.own.clubs.filter(function (x) { return x.n ===
 </script>
 </body>
 </html>
+
+// Neue Version automatisch laden: der Browser (v. a. Tablet/Home-Bildschirm) hält die Seite sonst im Zwischenspeicher
+function verCheck() { fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) { var m = /ENGVER = '([^']+)'/.exec(t); var first = !verCheck.done; verCheck.done = 1; if (!m || m[1] === ENGVER) return; if (first) { location.replace(location.pathname + '?v=' + m[1]); return; } // direkt nach dem Öffnen sofort neu laden, später nur Hinweis (z. B. nicht mitten im Live-Spiel) if ($('#verbar')) return; var b = document.createElement('div'); b.id = 'verbar'; b.innerHTML = '🔄 Neue Version ' + m[1] + ' verfügbar <button onclick="location.replace(location.pathname + \'?v=' + m[1] + '\')">Jetzt laden</button>'; document.body.appendChild(b); }).catch(function () { }); }
+setTimeout(verCheck, 4000); setInterval(verCheck, 5 * 60000); document.addEventListener('visibilitychange', function () { if (!document.hidden) verCheck(); });

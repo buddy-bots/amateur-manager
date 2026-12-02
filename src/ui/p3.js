@@ -80,11 +80,14 @@ function attBox() {
 function clamp01(x) { return Math.max(0, Math.min(1, x)); }
 function spLogo(firm, icon) {
   var hsh = 0; for (var i = 0; i < firm.length; i++) hsh = (hsh * 31 + firm.charCodeAt(i)) % 9973; var cols = ['#c0392b', '#1f6fb2', '#2e8b57', '#8e44ad', '#d35400', '#16a085', '#2c3e50', '#b8860b'], col = cols[hsh % cols.length];
-  var w = firm.split(' '), main = w[0].length > 12 ? w[0].slice(0, 11) : w[0], sub = w.slice(1).join(' ');
-  var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="80" viewBox="0 0 200 80"><rect x="2" y="2" width="76" height="76" rx="18" fill="' + col + '"/><text x="40" y="54" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="38" fill="#fff">' + esc(main.charAt(0) + (sub ? sub.charAt(0) : main.charAt(1) || '')) + '</text><text x="88" y="38" font-family="Arial,sans-serif" font-weight="900" font-size="' + (main.length > 9 ? 17 : 21) + '" fill="#222">' + esc(main) + '</text><text x="88" y="60" font-family="Arial,sans-serif" font-weight="600" font-size="12" fill="' + col + '">' + esc(sub.slice(0, 18)) + '</text></svg>';
-  if (icon) svg = '<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 80 80"><rect x="2" y="2" width="76" height="76" rx="18" fill="' + col + '"/><text x="40" y="54" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="38" fill="#fff">' + esc(main.charAt(0) + (sub ? sub.charAt(0) : main.charAt(1) || '')) + '</text></svg>';
+  var w = firm.split(' '), main = w[0].length > 12 ? w[0].slice(0, 11) : w[0], sub = w.slice(1).join(' '), ini = esc(main.charAt(0) + (sub ? sub.charAt(0) : main.charAt(1) || '')), shp = Math.floor(hsh / 8) % 5;
+  // Form des Zeichens: 0 abgerundet, 1 Kreis, 2 Oval, 3 Schild, 4 nur Buchstaben
+  var mark = shp === 1 ? '<circle cx="40" cy="40" r="37" fill="' + col + '"/><circle cx="40" cy="40" r="31" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="2"/>' : shp === 2 ? '<ellipse cx="40" cy="40" rx="38" ry="27" fill="' + col + '"/>' : shp === 3 ? '<path d="M6 6h68v38q0 24-34 32Q6 68 6 44z" fill="' + col + '"/>' : shp === 4 ? '' : '<rect x="2" y="2" width="76" height="76" rx="18" fill="' + col + '"/>';
+  var txt = shp === 4 ? '<text x="40" y="56" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-weight="900" font-size="46" fill="' + col + '">' + ini + '</text>' : '<text x="40" y="' + (shp === 2 ? 52 : shp === 3 ? 50 : 54) + '" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="' + (shp === 2 ? 30 : 36) + '" fill="#fff">' + ini + '</text>';
+  var svg = icon ? '<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 80 80">' + mark + txt + '</svg>' : '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="80" viewBox="0 0 200 80">' + mark + txt + '<text x="88" y="38" font-family="Arial,sans-serif" font-weight="900" font-size="' + (main.length > 9 ? 17 : 21) + '" fill="#222">' + esc(main) + '</text><text x="88" y="60" font-family="Arial,sans-serif" font-weight="600" font-size="12" fill="' + col + '">' + esc(sub.slice(0, 18)) + '</text></svg>';
   return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
 }
+
 function partnerBox() {
   var sp = V.mainSp ? '<img src="' + spLogo(V.mainSp.firm) + '" alt="">' : '<span class="xs" style="color:#888">kein Hauptsponsor</span>';
   var kt = V.kit && BRANDLOGO[V.kit.brand] ? '<img src="' + BRANDLOGO[V.kit.brand] + '" alt="">' : '<span class="xs" style="color:#888">kein Ausstatter</span>';

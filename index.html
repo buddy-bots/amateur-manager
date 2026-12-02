@@ -872,7 +872,7 @@ html.lowfx{scroll-behavior:auto}
 .chbar .chs.chd i{background:#5fbf3a!important;color:#fff!important;font-weight:900}.chbar .chs.chc i{background:rgba(255,255,255,.95)!important;border-color:#8fc852;box-shadow:0 0 0 3px rgba(143,200,82,.35)}.chbar .chs.chn i{opacity:.5}
 @media(max-width:640px){.chbar.fix{left:12px;transform:none}.chl{width:7px;margin:0 2px}.chbar .chs i{width:24px;height:24px;font-size:12px}}
 .pop.sepop{overflow:hidden;padding-top:70px!important}.popbg{position:absolute;inset:0;z-index:0;animation:ldZoom 16s linear forwards;border-radius:inherit}.pop.sepop>.evw{position:relative;z-index:1}
-#introbg.img{animation:introZoom 16s linear forwards}@keyframes introZoom{from{background-size:100% auto}to{background-size:112% auto}}
+#introbg.img{animation:introZoom 20s ease-in-out infinite alternate}@keyframes introZoom{from{background-size:100% auto}to{background-size:112% auto}}
 .chres{font-size:20px;font-weight:900;margin:6px 0 8px}
 .alw{display:grid;grid-template-columns:minmax(0,1fr) 92px;gap:16px;align-items:stretch;margin-top:12px}.alstack{display:flex;height:16px;border-radius:8px;overflow:hidden;background:rgba(0,0,0,.08);margin-bottom:12px}.alstack i{display:block;height:100%;transition:width .15s}
 .alrow{margin:10px 0}.alrow .row{font-size:13px}.alrow input[type=range]{width:100%;height:28px;margin:4px 0 0}.alrest{font-size:13px;font-weight:800;padding:8px 10px;border-radius:10px;margin-top:8px}.alrest.bad{background:rgba(214,69,69,.12);color:#c23b3b}.alrest.ok{background:rgba(95,191,58,.12);color:#3f7f2a}
@@ -896,14 +896,15 @@ html.lowfx{scroll-behavior:auto}
 #verbar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#1f2b1f;color:#fff;padding:10px 14px;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.4);font-weight:700;display:flex;gap:10px;align-items:center}#verbar button{background:#5fbf3a;color:#fff;border:0;border-radius:8px;padding:6px 12px;font-weight:800}
 .bdhero:not([style]){height:clamp(120px,14vw,170px);background:radial-gradient(circle at 15% 0%,rgba(143,200,82,.35),transparent 55%),radial-gradient(circle at 90% 100%,rgba(79,123,232,.3),transparent 55%),linear-gradient(135deg,#1c2a1f,#121820)}.bdplain{position:absolute;left:18px;top:14px;color:#fff;font-size:clamp(18px,2.4vw,28px);font-weight:900;letter-spacing:.02em}
 .duosvg{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}.duosvg .duodot{pointer-events:auto;cursor:pointer}.duosvg .duoglow{filter:drop-shadow(0 0 3px #7dff5a)}#pitch .slot{z-index:2}
+.mq{display:block;overflow:hidden;white-space:nowrap}.mq>span{display:inline-block}.mq.run>span{animation:mqx var(--mqt,4s) ease-in-out infinite alternate}@keyframes mqx{0%,15%{transform:translateX(0)}85%,100%{transform:translateX(var(--mqd))}}
 </style>
 </head>
 <body>
 <div class="wrap" id="app"></div>
 <div id="layer"></div>
 <div id="fxl"></div>
-<script src="engine.js?v=26.43.1"></script>
-<script>var HANDOFF = '', TITLEURL = '', PUBURL = '', VERSION = 'Betaphase · v26.43.1', ENGVER = '26.43.1', PHASE = 'Betaphase';</script>
+<script src="engine.js?v=26.44.0"></script>
+<script>var HANDOFF = '', TITLEURL = '', PUBURL = '', VERSION = 'Betaphase · v26.44.0', ENGVER = '26.44.0', PHASE = 'Betaphase';</script>
 <script>
 
 var LITE = !!(window.matchMedia && (matchMedia('(pointer:coarse)').matches || (navigator.maxTouchPoints > 0 && !matchMedia('(hover:hover)').matches))); if (LITE) document.documentElement.classList.add('lite');
@@ -1206,6 +1207,7 @@ function applyMedia(D, rows) {
   (rows || []).forEach(function (m) {
     var i = m.key.indexOf('.'); if (i < 1) return; var g = m.key.slice(0, i), k = m.key.slice(i + 1), u = mediaUrl(m.path);
     if (D.imgs[g]) D.imgs[g][k] = u;
+    if (m.key === 'app.favicon') { ['icon', 'apple-touch-icon'].forEach(function (rl) { var l = document.querySelector('link[rel="' + rl + '"]'); if (!l) { l = document.createElement('link'); l.rel = rl; document.head.appendChild(l); } l.href = u; }); } // Favicon aus dem Admin
     else if (g === 'ausbau') { if (D.items && D.items[k]) D.items[k].img = u; }
     else if (g === 'camp') (D.camps || []).forEach(function (c) { if (c.id === k) c.img = u; });
     else if (g === 'priv') D.privImg[k] = u;
@@ -1372,6 +1374,7 @@ function pop(html, opts) {
   $('#layer').innerHTML = '<div class="ov" id="ov" style="height:' + h + 'px"></div><div class="pop ' + (opts.wide ? 'wide ' : '') + (opts.xwide ? 'xwide ' : '') + (opts.fit ? 'fit ' : '') + (opts.cls ? opts.cls + ' ' : '') + (opts.dark ? '' : 'wt') + '" id="pop">' + (opts.lock ? '' : '<button class="x" onclick="closePop()">×</button>') + html + '</div>';
   var p = $('#pop'); if (opts.bg != null) p.insertAdjacentHTML('afterbegin', '<div class="popbg" style="background:' + (opts.bg ? 'linear-gradient(rgba(0,0,0,.1),rgba(0,0,0,.4)),url(&quot;' + opts.bg + '&quot;) center/cover no-repeat' : 'radial-gradient(circle at 30% 20%,#2e6b3a,#0d140d 70%)') + '"></div>');
   // Fortschrittsleiste: immer an derselben Stelle – Saisonstart oben auf dem Titelbild (Höhe der Vollbild/Home-Buttons), Saisonabschluss oben im Bild-Popup
+  setTimeout(function () { p.querySelectorAll('.mq').forEach(function (m) { var sp = m.firstChild, d = sp && sp.scrollWidth - m.clientWidth; if (d > 2) { m.classList.add('run'); m.style.setProperty('--mqd', -d + 'px'); m.style.setProperty('--mqt', Math.max(3, d / 18) + 's'); } }); }, 60); // lange Firmennamen laufen langsam hin und her
   var cbO = $('#chbar'); if (cbO) cbO.remove(); if (typeof CHAIN !== 'undefined' && CHAIN && opts.lock) { var cbH = chainBar(); if (cbH) { if (CHAIN.end) p.insertAdjacentHTML('afterbegin', cbH); else { document.body.insertAdjacentHTML('beforeend', cbH.replace('class="chbar"', 'class="chbar fix" id="chbar"')); var ibR = $('#introback .icbtn'), cbN = $('#chbar'); if (ibR && cbN) { var rr = ibR.getBoundingClientRect(); cbN.style.top = rr.top + 'px'; cbN.style.height = rr.height + 'px'; } } } } var ph = p.offsetHeight, recent = Date.now() - LASTT < 900, y;
   if (keepTop != null) y = keepTop;
   else if (opts.y != null) y = opts.y;
@@ -2149,7 +2152,8 @@ function introSet(k) {
   if (k) {
     if (!bg) { bg = document.createElement('div'); bg.id = 'introbg'; b.appendChild(bg); }
     var u = imgOf('bg', k); bg.style.backgroundImage = u ? 'linear-gradient(rgba(0,0,0,.15),rgba(0,0,0,.35)),url("' + u + '")' : '';
-    if (u && introSet.last !== u) { introSet.last = u; var im = new Image(); im.onload = function () { var nh = Math.round((document.documentElement.clientWidth || 1200) * im.naturalHeight / im.naturalWidth); if (Math.abs((window.INTROH || 0) - nh) > 4) { window.INTROH = nh; var p = $('#pop'); if (p && document.body.classList.contains('intro')) p.style.top = Math.max(10, Math.round((nh - p.offsetHeight) / 2)) + 'px'; } }; im.src = u; }
+    if (u && introSet.last !== u) { introSet.last = u; bg.style.animation = 'none'; void bg.offsetWidth; bg.style.animation = ''; // Zoom bei jedem neuen Titelbild neu starten
+ var im = new Image(); im.onload = function () { var nh = Math.round((document.documentElement.clientWidth || 1200) * im.naturalHeight / im.naturalWidth); if (Math.abs((window.INTROH || 0) - nh) > 4) { window.INTROH = nh; var p = $('#pop'); if (p && document.body.classList.contains('intro')) p.style.top = Math.max(10, Math.round((nh - p.offsetHeight) / 2)) + 'px'; } }; im.src = u; }
     bg.className = u ? 'img' : 'art'; b.classList.remove('build'); b.classList.add('intro');
     if (!$('#introback')) { var ib = document.createElement('div'); ib.id = 'introback'; ib.innerHTML = fsBtn() + '<button class="icbtn" onclick="quit()" title="Zurück zum Hauptmenü – dein Spiel ist gespeichert">' + ICO.home + '</button>'; b.appendChild(ib); }
   } else if (b.classList.contains('intro')) {
@@ -2393,7 +2397,7 @@ function spPop(msg0) {
   var O = V.spOffers || [], renew = O.some(function (o) { return o.renew; });
   var h = '<div class="row" style="gap:10px"><span style="font-size:30px">🤝</span><div><h2 style="padding:0;margin:0">' + (renew ? 'Hauptsponsor: Verlängerung' : 'Neuer Hauptsponsor') + '</h2><div class="small muted">Jeder Sponsor nennt Summe und Laufzeit. Jeder Klick auf − Jahr, + Jahr, Mehr Geld oder Mehr Prämie ist ein Verhandlungsversuch – die Laune sinkt, und irgendwann ist Schluss. Scheitern zwei Verhandlungen, unterschreibst du automatisch beim dritten.</div></div></div>' +
     '<div class="spoff" style="margin-top:12px">' + O.map(function (o, i) {
-      var head = '<div style="background:#fff;border-radius:10px;height:54px;display:grid;place-items:center"><img src="' + spLogo(o.firm) + '" style="max-height:40px;max-width:90%"></div><b>' + esc(o.firm) + '</b>' + (o.renew ? '<span class="pill g" style="align-self:flex-start;font-size:10px">bisheriger Partner</span>' : '');
+      var head = '<div style="background:#fff;border-radius:10px;height:54px;display:grid;place-items:center"><img src="' + spLogo(o.firm) + '" style="max-height:40px;max-width:90%"></div><b class="mq"><span>' + esc(o.firm) + '</span></b>' + (o.renew ? '<span class="pill g" style="align-self:flex-start;font-size:10px">bisheriger Partner</span>' : '');
       var cf = amtCols(O)(o.amt); return negoCard('sp', o, i, head, '<div class="big" style="font-size:19px;color:' + cf + '">' + eur(o.amt) + '<span class="xs muted"> / Saison</span></div>' + (o.up ? '<div class="xs" style="margin-top:2px">🚀 Aufstiegsprämie <b class="pos">' + eur(o.up) + '</b></div>' : ''), 'spDo(\'spAccept\',' + i + ')', cf);
     }).join('') + '</div>';
   pop(h, { lock: true, wide: true, top: true });
@@ -2409,7 +2413,7 @@ function kitPop(kind, msg0) {
   var O = negoOffers(kind) || [];
   var h = '<div class="row" style="gap:10px"><span style="font-size:30px">' + (kind === 'ball' ? '⚽' : '👕') + '</span><div><h2 style="padding:0;margin:0">' + (kind === 'ball' ? 'Ballpartner wählen' : 'Ausstatter wählen') + '</h2><div class="small muted">Der Betrag fließt pro Saison ins Budget. Jeder Klick auf − Jahr, + Jahr oder Mehr Geld ist ein Versuch – ' + (kind === 'kit' ? 'brechen zwei Marken ab, unterschreibst du automatisch bei der letzten.' : 'mit jedem Versuch sinkt die Laune.') + '</div></div></div>' + (msg0 ? '<div class="hint">' + esc(msg0) + '</div>' : '') +
     '<div class="spoff" style="margin-top:12px">' + O.map(function (o, i) {
-      var head = '<div style="background:#fff;border-radius:10px;height:64px;display:grid;place-items:center"><img src="' + (BRANDLOGO[o.brand] || '') + '" alt="' + esc(o.name) + '" style="max-height:42px;max-width:85%"></div><b>' + esc(o.name) + '</b>';
+      var head = '<div style="background:#fff;border-radius:10px;height:64px;display:grid;place-items:center"><img src="' + (BRANDLOGO[o.brand] || '') + '" alt="' + esc(o.name) + '" style="max-height:42px;max-width:85%"></div><b class="mq"><span>' + esc(o.name) + '</span></b>';
       var cf = amtCols(O)(o.amt); return negoCard(kind, o, i, head, '<div class="big" style="font-size:19px;color:' + cf + '">' + eur(o.amt) + '<span class="xs muted"> / Saison</span></div>', 'kitDo(\'' + kind + '\',\'kitAccept\',' + i + ')', cf);
     }).join('') + '</div>' + (kind === 'ball' ? '<button class="sm" style="margin-top:10px" onclick="closePop()">Später</button>' : '');
   pop(h, { lock: kind !== 'ball', wide: true, top: true, cls: 'glass' });
@@ -2713,17 +2717,24 @@ function seasonPage(pg) {
 function allocPop() {
   var A = V.alloc;
   pop('<div class="row" style="gap:10px;align-items:center"><span style="font-size:30px">🧮</span><h2 style="padding:0;margin:0">Saisonbudget verteilen</h2></div><div class="small muted">Zum Saisonstart kommen <b style="color:var(--t)">' + eur(V.budgetHold) + '</b> aus Sponsoring, Mitgliedsbeiträgen und Spenden. Wie sollen sie (und alle weiteren Einnahmen) verteilt werden?</div>' +
-    '<div class="alrow" style="margin-top:14px"><div class="row sp"><b>💶 Bargeld <span id="alt1"></span></b><b style="text-align:right">🔁 Transfer <span id="alt2"></span></b></div><div class="alsplit" id="alsw"><input id="al1" type="range" min="0" max="100" step="1" value="' + A.cash + '" oninput="allocIn(\'al1\')"></div><div class="row sp xs muted"><span>Gehälter, Betrieb, Ausbau – mind. 20 %</span><span>Ablösen & Neuzugänge</span></div></div>' +
-    '<div class="alrow" style="margin-top:14px"><div class="row sp"><b>🏦 Tagesgeld <span class="xs muted">2,5 % Zinsen</span></b><span id="alt3"></span></div><input id="al3" class="alsav" type="range" min="0" max="80" step="1" value="' + A.sav + '" oninput="allocIn(\'al3\')"></div>' +
+    '<div class="alrow" style="margin-top:14px"><div class="row sp"><b>💶 Bargeld <span id="alt1"></span></b><b style="text-align:right">🔁 Transfers <span id="alt2"></span></b></div><div class="alsplit" id="alsw"><input id="al1" type="range" min="0" max="100" step="1" value="' + A.cash + '" oninput="allocIn(\'al1\')"></div><div class="row sp xs muted"><span>Gehälter, Betrieb, Ausbau – mind. 20 %</span><span>Ablösen & Neuzugänge</span></div></div>' +
+    '<div class="alrow" style="margin-top:14px"><div class="row sp"><b>🏦 Tagesgeld <span class="xs muted">2,5 % Zinsen</span></b><span id="alt3"></span></div><input id="al3" class="alsav" type="range" min="0" max="100" step="1" value="' + A.sav + '" oninput="allocIn(\'al3\')"></div>' +
     '<div id="alrest" class="alrest"></div><button class="pri" id="algo" style="width:100%;margin-top:12px" onclick="act(\'alloc\',{cash:+$(\'#al1\').value,tb:ALTB,sav:+$(\'#al3\').value})">Budget verteilen</button>', { lock: true, top: true, nofocus: true });
   ALTB = A.tb; allocIn('al3');
 }
 var ALTB = 0;
-function allocIn(id) { var c = $('#al1'), v = $('#al3'), Sv = +v.value, free = 100 - Sv, C = +c.value, T0 = V.budgetHold;
-  if (id === 'al3') C = Math.min(C, free); c.max = free; c.value = C; C = +c.value; ALTB = free - C;
-  var pc = free ? C / free * 100 : 0; c.style.setProperty('background', 'linear-gradient(90deg,#5fbf3a 0,#5fbf3a ' + pc + '%,#4f7be8 ' + pc + '%,#4f7be8 100%)', 'important'); var ps = Sv / 80 * 100; v.style.setProperty('background', 'linear-gradient(90deg,#e6b84a 0,#f0c24b ' + ps + '%,rgba(127,127,127,.25) ' + ps + '%)', 'important');
+function allocIn(id) { var c = $('#al1'), v = $('#al3'), Sv = +v.value, T0 = V.budgetHold, lim = '';
+  if (Sv > 80) { Sv = 80; v.value = 80; lim = 'Mehr als 80 % Tagesgeld geht nicht – Bargeld braucht mindestens 20 %.'; } // Regler reicht bis 100 %, gestoppt wird bei 80 %
+  var free = 100 - Sv, C = +c.value; c.max = free;
+  if (id === 'al3') C = Math.min(C, free); var lo = 20, hi = Math.max(20, free - 20);
+  if (C < lo) { C = lo; if (id === 'al1') lim = 'Grenze erreicht: Bargeld braucht mindestens 20 %.'; } if (C > hi) { C = hi; if (id === 'al1') lim = free - 20 >= 20 ? 'Grenze erreicht: Transfers behalten mindestens 20 %.' : 'Grenze erreicht.'; }
+  c.value = C; C = +c.value; ALTB = free - C;
+  // Farbwechsel bzw. Füllung genau an der Mitte des Reglerknopfs (Knopf 30 px breit)
+  var at = function (f) { return 'calc(15px + (100% - 30px) * ' + f.toFixed(4) + ')'; };
+  c.style.setProperty('background', 'linear-gradient(90deg,#5fbf3a 0,#5fbf3a ' + at(free ? C / free : 0) + ',#4f7be8 ' + at(free ? C / free : 0) + ',#4f7be8 100%)', 'important');
+  v.style.setProperty('background', 'linear-gradient(90deg,#e6b84a 0,#f0c24b ' + at(Sv / 100) + ',rgba(127,127,127,.25) ' + at(Sv / 100) + ')', 'important');
   $('#alt1').innerHTML = C + ' % · ' + eur(T0 * C / 100); $('#alt2').innerHTML = ALTB + ' % · ' + eur(T0 * ALTB / 100); $('#alt3').innerHTML = '<b>' + Sv + ' %</b> · ' + eur(T0 * Sv / 100);
-  var bad = C < 20; $('#alrest').className = 'alrest ' + (bad ? 'bad' : 'ok'); $('#alrest').innerHTML = bad ? '⚠️ Bargeld braucht mindestens 20 % – Tagesgeld senken oder Trenner nach rechts schieben' : '✓ Alles verteilt'; $('#algo').disabled = bad; }
+  $('#alrest').className = 'alrest ' + (lim ? 'bad' : 'ok'); $('#alrest').innerHTML = lim ? '⚠️ ' + lim : '✓ Alles verteilt'; $('#algo').disabled = false; }
 function levelUpPop(u) {
   var p = pop('<div style="text-align:center"><div style="font-size:56px;animation:popin .6s cubic-bezier(.2,1.6,.4,1)">⭐</div><h2 style="padding:0;color:' + lvCol(u.lvl) + '">Manager-Level ' + u.lvl + '!</h2>' + (u.feats.length ? u.feats.map(function (f) { return '<div class="small" style="margin-top:6px">🔓 <b>' + esc(f.n) + '</b><br><span class="muted">' + esc(f.d) + '</span></div>'; }).join('') : '<div class="small muted">Weiter so – die nächste Freischaltung kommt bald.</div>') + '<button class="pri" style="margin-top:14px" onclick="closePop()">Weiter</button></div>', { auto: 1 });
   SND.level(); fireworks(p);

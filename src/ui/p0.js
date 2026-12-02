@@ -298,6 +298,7 @@ function applyMedia(D, rows) {
   (rows || []).forEach(function (m) {
     var i = m.key.indexOf('.'); if (i < 1) return; var g = m.key.slice(0, i), k = m.key.slice(i + 1), u = mediaUrl(m.path);
     if (D.imgs[g]) D.imgs[g][k] = u;
+    if (m.key === 'app.favicon') { ['icon', 'apple-touch-icon'].forEach(function (rl) { var l = document.querySelector('link[rel="' + rl + '"]'); if (!l) { l = document.createElement('link'); l.rel = rl; document.head.appendChild(l); } l.href = u; }); } // Favicon aus dem Admin
     else if (g === 'ausbau') { if (D.items && D.items[k]) D.items[k].img = u; }
     else if (g === 'camp') (D.camps || []).forEach(function (c) { if (c.id === k) c.img = u; });
     else if (g === 'priv') D.privImg[k] = u;

@@ -1070,7 +1070,8 @@ var MGR = (function () {
     therapeut: ['Therapeut', 'Mentale Stärke und Umgang mit Druck', [1200, 2500, 5000], [200, 350, 560], { moral: 2, inj: -1 }, 7],
     ortho: ['Orthopädie', 'Gelenke, Bänder, Knochen – Spezialisten im Haus', [11000, 20000, 35000], [380, 640, 1000], { inj: -7, heal: -8 }, 40],
     auge: ['Augenarzt', 'Sehtests und Sportbrillen – bessere Wahrnehmung', [3500, 7000, 13000], [200, 350, 560], { dev: 2, inj: -1 }, 20],
-    zahn: ['Zahnarzt', 'Entzündungen im Mund kosten Kraft – Vorsorge hilft', [4000, 8000, 14000], [190, 320, 520], { rec: 0.2, inj: -3 }, 20]
+    zahn: ['Zahnarzt', 'Entzündungen im Mund kosten Kraft – Vorsorge hilft', [4000, 8000, 14000], [190, 320, 520], { rec: 0.2, inj: -3 }, 20],
+    heli: ['Helikopter-Landeplatz', 'Schwerverletzte sind in Minuten in der Spezialklinik – schnellere Heilung', [60000, 95000, 140000], [300, 500, 800], { heal: -10, inj: -2 }, 60]
   };
 
   // ===== Bausystem v2 (Vereinsgelände, Academy, Medizin): 10 Stufen, je Stufe 3 Bauphasen, Personal je Stufe, Einweihung
@@ -1828,7 +1829,7 @@ var MGR = (function () {
     if (result === 'Aufstieg') { S.board += 25; S.fans += 10; S.fanbase = Math.round(S.fanbase * 1.25); ach(S, 'aufstieg', 'in die ' + D.lv[S.lvl].name, false, oldLvl); if (S.lvl === 6) ach(S, 'lz_6', '', true); if (S.lvl === 5) ach(S, 'lz_5', '', true); if (S.lvl === 2) ach(S, 'bl2', '', true); if (S.lvl === 1) ach(S, 'bl1', '', true); msg(S, 'liga', '🏆 AUFSTIEG! Der ' + D.club + ' spielt nächste Saison in der ' + D.lv[S.lvl].name + '!'); if (S.lvl === 4) ach(S, 'rl', '', true); if (S.lvl === 3) ach(S, 'profi', '', true); }
     else if (result === 'Abstieg') { S.board -= 15; S.fans -= 10; S.fanbase = Math.round(S.fanbase * 0.85); msg(S, 'liga', 'Abstieg in die ' + D.lv[S.lvl].name + '. Bitter.'); }
     if (me.nl === 0) ach(S, 'ungeschlagen', L.name, false, oldLvl); if (result === 'Klassenerhalt' && me.rank > n - L.down - L.downRel - 3) ach(S, 'klassenerhalt', L.name, false, oldLvl);
-    var scorer = S.players.slice().sort(function (a, b) { return b.g - a.g; })[0];
+    var scorer = S.players.slice().sort(function (a, b) { return b.g - a.g; })[0]; var assister = S.players.slice().sort(function (a, b) { return (b.a || 0) - (a.a || 0); })[0];
     var games = (n - 1) * 2, kingGoals = Math.round(rnd(0.55, 0.85) * games);
     if (scorer && scorer.g >= kingGoals) ach(S, 'torjaeger', scorer.n + ' mit ' + scorer.g + ' Toren', false, oldLvl);
     // Torwandschießen im TV mit dem Torschützenkönig – Ausgang zufällig, Follower gibt es immer
@@ -1839,7 +1840,7 @@ var MGR = (function () {
     if (best) ach(S, 'spieler_jahr', best.n + ' (Ø Note ' + g10t(best.gr / best.gp) + ')', false, oldLvl);
     if (goalOk) ach(S, 'saisonziel', GOALS[S.goal], false, oldLvl);
     var mths = S.fin.hist.slice(-12).concat(S.fin.cur ? [S.fin.cur] : []).filter(function (m) { return m.m >= S.season + '-07'; }); var sIn = 0, sOut = 0; mths.forEach(function (m) { Object.keys(m.inn).forEach(function (k) { sIn += m.inn[k]; }); Object.keys(m.out).forEach(function (k) { sOut += m.out[k]; }); });
-    S.seasonRep = { season: S.season, liga: L.name, newLiga: D.lv[S.lvl].name, rank: me.rank, n: n, pts: me.pts, tore: me.tf + ':' + me.ta, s: me.s, u: me.u, nl: me.nl, result: result, goal: GOALS[S.goal], goalOk: goalOk, table: tab.map(function (r) { return { rank: r.rank, n: r.n, pts: r.pts, diff: r.diff, svw: !!r.svw, zone: r.zone }; }), scorer: scorer ? { n: scorer.n, g: scorer.g } : null, best: best ? { n: best.n, avg: Math.round(best.gr / best.gp * 10) / 10 } : null, cups: cupBest, inn: Math.round(sIn), out: Math.round(sOut), wealth: Math.round(wealth(S)), pots: { cash: Math.round(S.cash), tb: Math.round(S.tb), sav: Math.round(S.sav) }, ack: false };
+    S.seasonRep = { season: S.season, liga: L.name, newLiga: D.lv[S.lvl].name, rank: me.rank, n: n, pts: me.pts, tore: me.tf + ':' + me.ta, s: me.s, u: me.u, nl: me.nl, result: result, goal: GOALS[S.goal], goalOk: goalOk, table: tab.map(function (r) { return { rank: r.rank, n: r.n, pts: r.pts, diff: r.diff, svw: !!r.svw, zone: r.zone }; }), scorer: scorer ? { n: scorer.n, g: scorer.g, pos: scorer.dp, str: Math.round(scorer.str) } : null, assist: assister && assister.a ? { n: assister.n, a: assister.a, pos: assister.dp, str: Math.round(assister.str) } : null, best: best ? { n: best.n, avg: Math.round(best.gr / best.gp * 10) / 10, pos: best.dp, str: Math.round(best.str), gp: best.gp } : null, cups: cupBest, inn: Math.round(sIn), out: Math.round(sOut), wealth: Math.round(wealth(S)), pots: { cash: Math.round(S.cash), tb: Math.round(S.tb), sav: Math.round(S.sav) }, ack: false };
     if (goalOk) { S.board += 15; msg(S, 'verein', 'Saisonziel „' + GOALS[S.goal] + '“ erreicht (Platz ' + me.rank + '). Der Vorstand ist zufrieden.'); }
     else { S.board -= S.goal === 'aufstieg' ? 12 : 20; msg(S, 'verein', 'Saisonziel „' + GOALS[S.goal] + '“ verfehlt (Platz ' + me.rank + '). Der Vorstand ist unzufrieden.'); }
     // Zusatzseiten für den Saisonabschluss: Wahl, Ligen, Bestenlisten, Vorstand, neue Saison

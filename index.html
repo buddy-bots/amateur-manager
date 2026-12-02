@@ -894,14 +894,15 @@ html.lowfx{scroll-behavior:auto}
 .bdstat{position:absolute;left:16px;right:16px;bottom:14px;display:flex;align-items:flex-end;gap:22px;color:#fff;z-index:2;line-height:1.2}.bdstat>div:not(.bdprog){display:flex;flex-direction:column}.bdstat b{font-size:30px;font-weight:900}.bdstat b small{font-size:15px;opacity:.7}.bdstat span{font-size:11px;letter-spacing:.08em;text-transform:uppercase;opacity:.85}.bdprog{flex:1;height:8px;border-radius:4px;background:rgba(255,255,255,.25);overflow:hidden;margin-bottom:6px}.bdprog i{display:block;height:100%;background:linear-gradient(90deg,#8fc852,#5fbf3a)}
 @media(max-width:640px){.bdgrid{grid-template-columns:repeat(2,minmax(0,1fr))!important}.bdstat b{font-size:24px}}
 #verbar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#1f2b1f;color:#fff;padding:10px 14px;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.4);font-weight:700;display:flex;gap:10px;align-items:center}#verbar button{background:#5fbf3a;color:#fff;border:0;border-radius:8px;padding:6px 12px;font-weight:800}
+.bdhero:not([style]){height:clamp(120px,14vw,170px);background:radial-gradient(circle at 15% 0%,rgba(143,200,82,.35),transparent 55%),radial-gradient(circle at 90% 100%,rgba(79,123,232,.3),transparent 55%),linear-gradient(135deg,#1c2a1f,#121820)}.bdplain{position:absolute;left:18px;top:14px;color:#fff;font-size:clamp(18px,2.4vw,28px);font-weight:900;letter-spacing:.02em}
 </style>
 </head>
 <body>
 <div class="wrap" id="app"></div>
 <div id="layer"></div>
 <div id="fxl"></div>
-<script src="engine.js?v=26.41.2"></script>
-<script>var HANDOFF = '', TITLEURL = '', PUBURL = '', VERSION = 'Betaphase · v26.41.2', ENGVER = '26.41.2', PHASE = 'Betaphase';</script>
+<script src="engine.js?v=26.41.3"></script>
+<script>var HANDOFF = '', TITLEURL = '', PUBURL = '', VERSION = 'Betaphase · v26.41.3', ENGVER = '26.41.3', PHASE = 'Betaphase';</script>
 <script>
 
 var LITE = !!(window.matchMedia && (matchMedia('(pointer:coarse)').matches || (navigator.maxTouchPoints > 0 && !matchMedia('(hover:hover)').matches))); if (LITE) document.documentElement.classList.add('lite');
@@ -3940,7 +3941,7 @@ function mapArt(feat, key) { var r = function (k) { var x = Math.sin(k * 91.7 + 
 function bDash(cfg) {
   var bg = imgOf('mapbg', cfg.map), ord = { bld: 0, on: 1, off: 2, lk: 3 }, L = cfg.objs.map(function (q, j) { return { q: q, j: j, st: cfg.state(q[0]) }; }), built = L.filter(function (x) { return x.st === 'on'; }).length, inB = L.filter(function (x) { return x.st === 'bld'; }).length;
   L.sort(function (a, b) { return (ord[a.st] - ord[b.st]) || a.j - b.j; });
-  var hero = '<div class="bdhero"' + (bg ? ' style="background-image:linear-gradient(180deg,rgba(0,0,0,0) 35%,rgba(0,0,0,.65)),url(&quot;' + esc(bg) + '&quot;)"' : '') + '>' + (bg ? '' : '<div class="bdart">' + mapArt(cfg.feat, cfg.map) + '</div>') +
+  var hero = '<div class="bdhero"' + (bg ? ' style="background-image:linear-gradient(180deg,rgba(0,0,0,0) 35%,rgba(0,0,0,.65)),url(&quot;' + esc(bg) + '&quot;)"' : '') + '>' + (bg ? '' : '<div class="bdplain"><b>' + esc(cfg.hub) + '</b></div>') +
     '<div class="bdlinks">' + (cfg.links || []).map(function (L0) { return '<button class="bdlink" onclick="go(\'' + L0[2] + '\')">' + L0[1] + ' ' + esc(L0[0]) + ' →</button>'; }).join('') + '</div>' +
     '<div class="bdstat"><div><b>' + built + '<small>/' + L.length + '</small></b><span>' + esc(cfg.unit || 'Bereiche') + ' aktiv</span></div>' + (inB ? '<div><b>' + inB + '</b><span>im Bau</span></div>' : '') + '<div class="bdprog"><i style="width:' + Math.round(built / Math.max(1, L.length) * 100) + '%"></i></div></div></div>';
   var tiles = L.map(function (x) { var q = x.q, k = cfg.map === 'med' ? 'm_' + q[0] : q[0], pic = imgOf('mapb', q[0]); if (bvOf(k)) return bvCard(k, pic ? '<img src="' + esc(pic) + '" alt="" style="width:100%;height:100%;object-fit:cover">' : null);

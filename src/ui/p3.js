@@ -1192,7 +1192,7 @@ function mapArt(feat, key) { var r = function (k) { var x = Math.sin(k * 91.7 + 
 function bDash(cfg) {
   var bg = imgOf('mapbg', cfg.map), ord = { bld: 0, on: 1, off: 2, lk: 3 }, L = cfg.objs.map(function (q, j) { return { q: q, j: j, st: cfg.state(q[0]) }; }), built = L.filter(function (x) { return x.st === 'on'; }).length, inB = L.filter(function (x) { return x.st === 'bld'; }).length;
   L.sort(function (a, b) { return (ord[a.st] - ord[b.st]) || a.j - b.j; });
-  var hero = '<div class="bdhero"' + (bg ? ' style="background-image:linear-gradient(180deg,rgba(0,0,0,0) 35%,rgba(0,0,0,.65)),url(&quot;' + esc(bg) + '&quot;)"' : '') + '>' + (bg ? '' : '<div class="bdart">' + mapArt(cfg.feat, cfg.map) + '</div>') +
+  var hero = '<div class="bdhero"' + (bg ? ' style="background-image:linear-gradient(180deg,rgba(0,0,0,0) 35%,rgba(0,0,0,.65)),url(&quot;' + esc(bg) + '&quot;)"' : '') + '>' + (bg ? '' : '<div class="bdplain"><b>' + esc(cfg.hub) + '</b></div>') +
     '<div class="bdlinks">' + (cfg.links || []).map(function (L0) { return '<button class="bdlink" onclick="go(\'' + L0[2] + '\')">' + L0[1] + ' ' + esc(L0[0]) + ' →</button>'; }).join('') + '</div>' +
     '<div class="bdstat"><div><b>' + built + '<small>/' + L.length + '</small></b><span>' + esc(cfg.unit || 'Bereiche') + ' aktiv</span></div>' + (inB ? '<div><b>' + inB + '</b><span>im Bau</span></div>' : '') + '<div class="bdprog"><i style="width:' + Math.round(built / Math.max(1, L.length) * 100) + '%"></i></div></div></div>';
   var tiles = L.map(function (x) { var q = x.q, k = cfg.map === 'med' ? 'm_' + q[0] : q[0], pic = imgOf('mapb', q[0]); if (bvOf(k)) return bvCard(k, pic ? '<img src="' + esc(pic) + '" alt="" style="width:100%;height:100%;object-fit:cover">' : null);

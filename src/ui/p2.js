@@ -67,7 +67,7 @@ function navHTML(extra) {
     return '<button data-g="' + g[0] + '" class="' + (on ? 'on' : '') + (badge.indexOf('newb') >= 0 ? ' hasnew' : '') + '">' + g[1] + (sub ? ' ▾' : '') + badge + '</button>';
   }).join('') + (extra || '') + '</nav>';
 }
-function render(keepScroll) { try { amVP(true); } catch (e) {}
+function render(keepScroll) { try { amVP(true); } catch (e) {} try { mbarInit(); } catch (e) {}
   if (!V) return startScreen();
   ST.screen = 'game'; var sx = window.scrollY;
   applyBg();
@@ -84,6 +84,26 @@ function render(keepScroll) { try { amVP(true); } catch (e) {}
   if (keepScroll) window.scrollTo(0, sx);
   var on = document.querySelector('#tabs button.on'); if (on) { var nv = $('#tabs'); nv.scrollLeft = Math.max(0, on.offsetLeft - nv.clientWidth / 2 + on.clientWidth / 2); }
 }
+/* ---------- Handy: Leiste unten mit Symbolen + Auswahl von unten (bleibt beim Reinzoomen gleich groß) */
+function isPhone() { return Math.min(screen.width, screen.height) < 700; }
+var MBAR = [['home', '🏠', 'Übersicht'], ['senioren', '👕', 'Team'], ['jugendG', '🌱', 'Academy'], ['vereinG', '🏟️', 'Verein'], ['finanzen', '💶', 'Finanzen'], ['more', '☰', 'Mehr']];
+function mbarInit() { if (!isPhone() || !S || $('#mbar')) { mbarSync(); return; }
+  var b = document.createElement('div'); b.id = 'mbar'; b.innerHTML = MBAR.map(function (m) { return '<button data-m="' + m[0] + '"><i>' + m[1] + '</i><span>' + m[2] + '</span></button>'; }).join('');
+  b.onclick = function (e) { var x = e.target.closest('button[data-m]'); if (!x) return; var k = x.getAttribute('data-m'); if (k === 'home') { mSheetClose(); go('home'); } else mSheet(k); };
+  document.body.appendChild(b); document.body.classList.add('hasmbar');
+  if (window.visualViewport && !mbarInit.on) { mbarInit.on = 1; visualViewport.addEventListener('resize', mbarPos); visualViewport.addEventListener('scroll', mbarPos); window.addEventListener('scroll', mbarPos, { passive: true }); }
+  mbarPos(); mbarSync(); }
+function mbarOff() { var b = $('#mbar'); if (b) b.remove(); mSheetClose(); document.body.classList.remove('hasmbar'); document.body.style.paddingBottom = ''; }
+function vvBox() { var v = window.visualViewport; return v ? { s: v.scale, w: v.width, h: v.height, x: v.offsetLeft + (window.scrollX || 0) * 0, y: v.offsetTop } : { s: 1, w: innerWidth, h: innerHeight, x: 0, y: 0 }; }
+function mbarPos() { var b = $('#mbar'), q = vvBox(); if (b) { var bh = 64; b.style.width = q.w * q.s + 'px'; b.style.transform = 'translate(' + q.x + 'px,' + (q.y + q.h - bh / q.s) + 'px) scale(' + (1 / q.s) + ')'; document.body.style.paddingBottom = Math.round(bh / q.s + 10) + 'px'; }
+  var w = $('#msheetw'); if (w) { w.style.width = q.w * q.s + 'px'; w.style.height = q.h * q.s + 'px'; w.style.transform = 'translate(' + q.x + 'px,' + q.y + 'px) scale(' + (1 / q.s) + ')'; } }
+function mbarSync() { var b = $('#mbar'); if (!b) return; var g = groupOf(ST.tab), inMore = ['kal', 'liga', 'pokal', 'events', 'managerG'].indexOf(g) >= 0; b.querySelectorAll('button').forEach(function (x) { var k = x.getAttribute('data-m'); x.classList.toggle('on', k === g || (k === 'more' && inMore)); }); }
+function mSheet(k) { mSheetClose(); var items = function (g) { return (g[2] || [[g[0], g[1]]]).map(function (s) { var lk = s[2] && !has(s[2]); return '<button class="' + (ST.tab === s[0] ? 'on' : '') + '" onclick="mSheetClose();go(\'' + s[0] + '\')">' + (lk ? '🔒 ' : '') + esc(s[1]) + (lk ? ' <small>ab Level ' + MGR.featLvl(s[2]) + '</small>' : '') + (featNew(s[2]) ? ' <span class="newb">NEU</span>' : '') + '</button>'; }).join(''); };
+  var G = function (id) { return GROUPS.filter(function (x) { return x[0] === id; })[0]; }, html;
+  if (k === 'more') html = '<h3>Spielbetrieb</h3><div class="msg2">' + ['kal', 'liga', 'pokal', 'events'].map(function (id) { var g = G(id); return '<button class="' + (ST.tab === id ? 'on' : '') + '" onclick="mSheetClose();go(\'' + id + '\')">' + { kal: '📅', liga: '🏆', pokal: '🥇', events: '🎉' }[id] + ' ' + esc(g[1]) + '</button>'; }).join('') + '</div><h3>Manager</h3><div class="msg2">' + items(G('managerG')) + '</div>';
+  else { var g = G(k); html = '<h3>' + esc(g[1]) + '</h3><div class="msg2">' + items(g) + '</div>'; }
+  var w = document.createElement('div'); w.id = 'msheetw'; w.innerHTML = '<div class="mshade" onclick="mSheetClose()"></div><div class="msheet"><div class="mgrip"></div>' + html + '</div>'; document.body.appendChild(w); mbarPos(); requestAnimationFrame(function () { w.classList.add('in'); }); }
+function mSheetClose() { var w = $('#msheetw'); if (w) w.remove(); }
 function navClick(gk, btn) {
   var g = GROUPS.filter(function (x) { return x[0] === gk; })[0]; if (!g) return;
   if (!g[2]) { go(gk); return; }
@@ -129,7 +149,7 @@ function sheen() {
 }
 (function sheenLoop() { setTimeout(function () { try { sheen(); } catch (e) { } sheenLoop(); }, 30000 + Math.random() * 30000); })();
 function uiFlag(k, v) { if (S && SAVEID) serverAct('uiSet', { k: k, v: v }).catch(function () { }); }
-function go(t, keep) { var fk = tabFeat(t); if (fk && S && featNew(fk)) { S.featSeen[fk] = 1; uiFlag('featSeen', S.featSeen); } if (t !== ST.tab) { ST.newTab = null; ST.newShow = []; ST.calMonth = null; ST.ligaLvl = null; ST.md = null; ST.mdLvl = null; } var dd0 = $('.dd'); if (dd0) dd0.remove(); ST.tab = t; render(true); if (!keep) { var m = $('#tabs'); if (m && m.getBoundingClientRect().top < 0) window.scrollTo(0, Math.max(0, m.getBoundingClientRect().top + window.scrollY - 10)); } }
+function go(t, keep) { setTimeout(function () { try { mbarSync(); } catch (e) {} }, 0); var fk = tabFeat(t); if (fk && S && featNew(fk)) { S.featSeen[fk] = 1; uiFlag('featSeen', S.featSeen); } if (t !== ST.tab) { ST.newTab = null; ST.newShow = []; ST.calMonth = null; ST.ligaLvl = null; ST.md = null; ST.mdLvl = null; } var dd0 = $('.dd'); if (dd0) dd0.remove(); ST.tab = t; render(true); if (!keep) { var m = $('#tabs'); if (m && m.getBoundingClientRect().top < 0) window.scrollTo(0, Math.max(0, m.getBoundingClientRect().top + window.scrollY - 10)); } }
 function renderTab() {
   stopIg(); try { pileClear(); } catch (e) {} var nsy = $('#navsym'); if (nsy) { nsy.innerHTML = symHang();  }
   var f = { rekorde: tRekorde, personal: tPersonal, club: tClub, yteams: tYTeams, vkauf: tVkauf, skills: tSkills, stadion: tStadion, events: tEvents, privat: tPriv, home: tHome, kader: tKader, aufst: tAufst, training: tTraining, jugend: tJugend, kal: tKal, liga: tLiga, pokal: tPokal, transfer: tTransfer, fin: tFin, spons: tSpons, verein: tVerein, fans: tFans, partner: tPartner, med: tMed, psponsor: tPsponsor, jcamps: tJcamps, scout: tScout, masc: tMasc, kurse: tKurse, ausstatter: tAusstatter, manager: tManager, erfolge: tErfolge, news: tNews, missionen: tMissionen }[ST.tab] || tHome;

@@ -368,7 +368,7 @@ function homeInfo() {
   return 'Angemeldet als <b>' + esc(ME.name) + '</b> · ' + (ME.admin ? '<a href="admin.html" style="color:var(--g)">Admin</a> · ' : '') + '<a href="#" onclick="logout();return false" style="color:var(--g)">Abmelden</a>';
 }
 function startScreen() { document.body.classList.remove('gbg');
-  V = null; S = null; SAVEID = null; ST.screen = 'start'; stopIg(); try { amVP(false); } catch (e) {}
+  V = null; S = null; SAVEID = null; ST.screen = 'start'; stopIg(); try { amVP(false); mbarOff(); } catch (e) {}
   $('#app').innerHTML = '<div class="titlewrap">' + (typeof VERSION === 'string' && VERSION ? '<div class="verbadge">' + esc(VERSION) + '</div>' : '') + fsBtn('fsstart') + (imgOf('bg', 'publisher') ? '<div class="pubbadge"><img src="' + imgOf('bg', 'publisher') + '" alt="Publisher"></div>' : '') + '' + (function () { var ts = titleSrc(), ph = ts === 'PH'; return '<img class="titleimg' + (ph ? ' ph' : '') + '" src="' + (ph ? TITLEIMG : ts) + '" onload="if(!this.classList.contains(\'ph\'))this.style.opacity=1;titleFit()" onerror="if(this.src!==TITLEIMG){this.classList.remove(\'ph\');this.src=TITLEIMG}" style="opacity:0;transition:opacity .4s" alt="Amateur Manager">'; })() + '' +
     '<div class="tbtns"><button class="pri" style="background:var(--g);color:#14200c" onclick="startNew()">Neues Spiel</button><button onclick="startLoad()">Spiel laden</button><button onclick="langPick()" title="Sprache / Language">' + flagImg(LFLAG[(userSet && userSet().lang) || 'de'] || 'de', 16) + '</button></div>' +
     '<div class="legal"><a href="impressum.html" target="_blank">Impressum</a> · <a href="datenschutz.html" target="_blank">Datenschutz</a> · <a href="agb.html" target="_blank">AGB</a> · <span title="Logos, Wappen, Grafiken und Bilder wurden mit KI erstellt">🤖 Grafiken mit KI erstellt</span></div></div>';
@@ -381,7 +381,7 @@ function refreshHome() {
     HOME = r; if (ST.screen === 'start') drawBoard();
   });
 }
-function drawBoard() { try { amVP(false); } catch (e) {}
+function drawBoard() { try { amVP(false); mbarOff(); } catch (e) {}
   var B = (HOME && HOME.board) || [], per = 5, pages = Math.max(1, Math.ceil(B.length / per)); ST.boardPage = Math.min(ST.boardPage, pages - 1);
   var list = B.slice(ST.boardPage * per, ST.boardPage * per + per); var el = $('#board'); if (!el) return;
   $('#bcount').textContent = B.length ? B.length + ' Manager' : '';

@@ -903,14 +903,21 @@ html.lowfx{scroll-behavior:auto}
 .kitpalh{display:flex;align-items:center;gap:8px;font-size:12px;margin-bottom:6px}.kitpalc{width:18px;height:18px;border-radius:50%;border:2px solid rgba(255,255,255,.5)}.kitsws{display:grid;grid-template-columns:repeat(8,1fr);gap:5px}.kitsw1{all:unset;display:block;aspect-ratio:1;border-radius:8px;cursor:pointer;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18);transition:transform .12s}.kitsw1:hover{transform:scale(1.12)}.kitsw1.on{box-shadow:0 0 0 2px #fff,0 0 0 4px #5fbf3a}.kitswc{position:relative;display:grid;place-items:center;font-weight:900;color:#fff;background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red)}.kitswc input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
 .kittabs{max-width:520px;margin:10px auto 0}
 .ymap.im .yo{cursor:pointer;transition:filter .15s}.ymap.im .yo:hover,.ymap.im .yo.hl{filter:brightness(1.12) drop-shadow(0 0 4px rgba(255,255,255,.35))}.ymap.im .imlab:hover rect:first-of-type{fill-opacity:1}.ymap.im .imlink:hover polygon{fill:#3a7a4c}.ymap.im .imev{animation:imev 1.6s ease-in-out infinite}@keyframes imev{50%{transform:translateY(-4px)}}.ymap.im .imhook{animation:imhook 3s ease-in-out infinite}@keyframes imhook{50%{transform:translateY(6px)}}
+#mbar{position:fixed;left:0;top:0;transform-origin:0 0;height:64px;z-index:150;display:flex;background:rgba(18,22,20,.96);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid rgba(255,255,255,.1);padding-bottom:env(safe-area-inset-bottom);box-sizing:border-box}
+#mbar button{all:unset;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:#b9bdb5;font:600 11px Inter,Arial,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent}#mbar button i{font-style:normal;font-size:22px;line-height:1;filter:grayscale(.6);opacity:.85}#mbar button.on{color:#8fc852}#mbar button.on i{filter:none;opacity:1}
+body.hasmbar #tabs{display:none!important}
+#msheetw{position:fixed;left:0;top:0;transform-origin:0 0;z-index:160}#msheetw .mshade{position:absolute;inset:0;background:rgba(0,0,0,.5);opacity:0;transition:opacity .2s}#msheetw.in .mshade{opacity:1}
+#msheetw .msheet{position:absolute;left:0;right:0;bottom:64px;max-height:75%;overflow:auto;background:#1b201c;border-radius:20px 20px 0 0;padding:10px 16px 18px;box-shadow:0 -10px 40px rgba(0,0,0,.5);transform:translateY(100%);transition:transform .22s ease;font-family:Inter,Arial,sans-serif;color:#eee}#msheetw.in .msheet{transform:none}
+#msheetw .mgrip{width:44px;height:5px;border-radius:3px;background:rgba(255,255,255,.25);margin:2px auto 10px}#msheetw h3{margin:10px 2px 8px;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:#9aa39a}
+#msheetw .msg2{display:grid;grid-template-columns:1fr 1fr;gap:8px}#msheetw .msg2 button{all:unset;box-sizing:border-box;padding:14px 12px;border-radius:12px;background:rgba(255,255,255,.06);font-size:15px;font-weight:600;cursor:pointer;line-height:1.25}#msheetw .msg2 button.on{background:#5fbf3a;color:#10200a}#msheetw .msg2 button small{display:block;font-size:11px;font-weight:400;opacity:.7}
 </style>
 </head>
 <body>
 <div class="wrap" id="app"></div>
 <div id="layer"></div>
 <div id="fxl"></div>
-<script src="engine.js?v=26.51.1"></script>
-<script>var HANDOFF = '', TITLEURL = '', PUBURL = '', VERSION = 'Betaphase · v26.51.1', ENGVER = '26.51.1', PHASE = 'Betaphase';</script>
+<script src="engine.js?v=26.52.0"></script>
+<script>var HANDOFF = '', TITLEURL = '', PUBURL = '', VERSION = 'Betaphase · v26.52.0', ENGVER = '26.52.0', PHASE = 'Betaphase';</script>
 <script>
 
 var LITE = !!(window.matchMedia && (matchMedia('(pointer:coarse)').matches || (navigator.maxTouchPoints > 0 && !matchMedia('(hover:hover)').matches))); if (LITE) document.documentElement.classList.add('lite');
@@ -1595,7 +1602,7 @@ function homeInfo() {
   return 'Angemeldet als <b>' + esc(ME.name) + '</b> · ' + (ME.admin ? '<a href="admin.html" style="color:var(--g)">Admin</a> · ' : '') + '<a href="#" onclick="logout();return false" style="color:var(--g)">Abmelden</a>';
 }
 function startScreen() { document.body.classList.remove('gbg');
-  V = null; S = null; SAVEID = null; ST.screen = 'start'; stopIg(); try { amVP(false); } catch (e) {}
+  V = null; S = null; SAVEID = null; ST.screen = 'start'; stopIg(); try { amVP(false); mbarOff(); } catch (e) {}
   $('#app').innerHTML = '<div class="titlewrap">' + (typeof VERSION === 'string' && VERSION ? '<div class="verbadge">' + esc(VERSION) + '</div>' : '') + fsBtn('fsstart') + (imgOf('bg', 'publisher') ? '<div class="pubbadge"><img src="' + imgOf('bg', 'publisher') + '" alt="Publisher"></div>' : '') + '' + (function () { var ts = titleSrc(), ph = ts === 'PH'; return '<img class="titleimg' + (ph ? ' ph' : '') + '" src="' + (ph ? TITLEIMG : ts) + '" onload="if(!this.classList.contains(\'ph\'))this.style.opacity=1;titleFit()" onerror="if(this.src!==TITLEIMG){this.classList.remove(\'ph\');this.src=TITLEIMG}" style="opacity:0;transition:opacity .4s" alt="Amateur Manager">'; })() + '' +
     '<div class="tbtns"><button class="pri" style="background:var(--g);color:#14200c" onclick="startNew()">Neues Spiel</button><button onclick="startLoad()">Spiel laden</button><button onclick="langPick()" title="Sprache / Language">' + flagImg(LFLAG[(userSet && userSet().lang) || 'de'] || 'de', 16) + '</button></div>' +
     '<div class="legal"><a href="impressum.html" target="_blank">Impressum</a> · <a href="datenschutz.html" target="_blank">Datenschutz</a> · <a href="agb.html" target="_blank">AGB</a> · <span title="Logos, Wappen, Grafiken und Bilder wurden mit KI erstellt">🤖 Grafiken mit KI erstellt</span></div></div>';
@@ -1608,7 +1615,7 @@ function refreshHome() {
     HOME = r; if (ST.screen === 'start') drawBoard();
   });
 }
-function drawBoard() { try { amVP(false); } catch (e) {}
+function drawBoard() { try { amVP(false); mbarOff(); } catch (e) {}
   var B = (HOME && HOME.board) || [], per = 5, pages = Math.max(1, Math.ceil(B.length / per)); ST.boardPage = Math.min(ST.boardPage, pages - 1);
   var list = B.slice(ST.boardPage * per, ST.boardPage * per + per); var el = $('#board'); if (!el) return;
   $('#bcount').textContent = B.length ? B.length + ' Manager' : '';
@@ -2127,7 +2134,7 @@ function navHTML(extra) {
     return '<button data-g="' + g[0] + '" class="' + (on ? 'on' : '') + (badge.indexOf('newb') >= 0 ? ' hasnew' : '') + '">' + g[1] + (sub ? ' ▾' : '') + badge + '</button>';
   }).join('') + (extra || '') + '</nav>';
 }
-function render(keepScroll) { try { amVP(true); } catch (e) {}
+function render(keepScroll) { try { amVP(true); } catch (e) {} try { mbarInit(); } catch (e) {}
   if (!V) return startScreen();
   ST.screen = 'game'; var sx = window.scrollY;
   applyBg();
@@ -2144,6 +2151,26 @@ function render(keepScroll) { try { amVP(true); } catch (e) {}
   if (keepScroll) window.scrollTo(0, sx);
   var on = document.querySelector('#tabs button.on'); if (on) { var nv = $('#tabs'); nv.scrollLeft = Math.max(0, on.offsetLeft - nv.clientWidth / 2 + on.clientWidth / 2); }
 }
+/* ---------- Handy: Leiste unten mit Symbolen + Auswahl von unten (bleibt beim Reinzoomen gleich groß) */
+function isPhone() { return Math.min(screen.width, screen.height) < 700; }
+var MBAR = [['home', '🏠', 'Übersicht'], ['senioren', '👕', 'Team'], ['jugendG', '🌱', 'Academy'], ['vereinG', '🏟️', 'Verein'], ['finanzen', '💶', 'Finanzen'], ['more', '☰', 'Mehr']];
+function mbarInit() { if (!isPhone() || !S || $('#mbar')) { mbarSync(); return; }
+  var b = document.createElement('div'); b.id = 'mbar'; b.innerHTML = MBAR.map(function (m) { return '<button data-m="' + m[0] + '"><i>' + m[1] + '</i><span>' + m[2] + '</span></button>'; }).join('');
+  b.onclick = function (e) { var x = e.target.closest('button[data-m]'); if (!x) return; var k = x.getAttribute('data-m'); if (k === 'home') { mSheetClose(); go('home'); } else mSheet(k); };
+  document.body.appendChild(b); document.body.classList.add('hasmbar');
+  if (window.visualViewport && !mbarInit.on) { mbarInit.on = 1; visualViewport.addEventListener('resize', mbarPos); visualViewport.addEventListener('scroll', mbarPos); window.addEventListener('scroll', mbarPos, { passive: true }); }
+  mbarPos(); mbarSync(); }
+function mbarOff() { var b = $('#mbar'); if (b) b.remove(); mSheetClose(); document.body.classList.remove('hasmbar'); document.body.style.paddingBottom = ''; }
+function vvBox() { var v = window.visualViewport; return v ? { s: v.scale, w: v.width, h: v.height, x: v.offsetLeft + (window.scrollX || 0) * 0, y: v.offsetTop } : { s: 1, w: innerWidth, h: innerHeight, x: 0, y: 0 }; }
+function mbarPos() { var b = $('#mbar'), q = vvBox(); if (b) { var bh = 64; b.style.width = q.w * q.s + 'px'; b.style.transform = 'translate(' + q.x + 'px,' + (q.y + q.h - bh / q.s) + 'px) scale(' + (1 / q.s) + ')'; document.body.style.paddingBottom = Math.round(bh / q.s + 10) + 'px'; }
+  var w = $('#msheetw'); if (w) { w.style.width = q.w * q.s + 'px'; w.style.height = q.h * q.s + 'px'; w.style.transform = 'translate(' + q.x + 'px,' + q.y + 'px) scale(' + (1 / q.s) + ')'; } }
+function mbarSync() { var b = $('#mbar'); if (!b) return; var g = groupOf(ST.tab), inMore = ['kal', 'liga', 'pokal', 'events', 'managerG'].indexOf(g) >= 0; b.querySelectorAll('button').forEach(function (x) { var k = x.getAttribute('data-m'); x.classList.toggle('on', k === g || (k === 'more' && inMore)); }); }
+function mSheet(k) { mSheetClose(); var items = function (g) { return (g[2] || [[g[0], g[1]]]).map(function (s) { var lk = s[2] && !has(s[2]); return '<button class="' + (ST.tab === s[0] ? 'on' : '') + '" onclick="mSheetClose();go(\'' + s[0] + '\')">' + (lk ? '🔒 ' : '') + esc(s[1]) + (lk ? ' <small>ab Level ' + MGR.featLvl(s[2]) + '</small>' : '') + (featNew(s[2]) ? ' <span class="newb">NEU</span>' : '') + '</button>'; }).join(''); };
+  var G = function (id) { return GROUPS.filter(function (x) { return x[0] === id; })[0]; }, html;
+  if (k === 'more') html = '<h3>Spielbetrieb</h3><div class="msg2">' + ['kal', 'liga', 'pokal', 'events'].map(function (id) { var g = G(id); return '<button class="' + (ST.tab === id ? 'on' : '') + '" onclick="mSheetClose();go(\'' + id + '\')">' + { kal: '📅', liga: '🏆', pokal: '🥇', events: '🎉' }[id] + ' ' + esc(g[1]) + '</button>'; }).join('') + '</div><h3>Manager</h3><div class="msg2">' + items(G('managerG')) + '</div>';
+  else { var g = G(k); html = '<h3>' + esc(g[1]) + '</h3><div class="msg2">' + items(g) + '</div>'; }
+  var w = document.createElement('div'); w.id = 'msheetw'; w.innerHTML = '<div class="mshade" onclick="mSheetClose()"></div><div class="msheet"><div class="mgrip"></div>' + html + '</div>'; document.body.appendChild(w); mbarPos(); requestAnimationFrame(function () { w.classList.add('in'); }); }
+function mSheetClose() { var w = $('#msheetw'); if (w) w.remove(); }
 function navClick(gk, btn) {
   var g = GROUPS.filter(function (x) { return x[0] === gk; })[0]; if (!g) return;
   if (!g[2]) { go(gk); return; }
@@ -2189,7 +2216,7 @@ function sheen() {
 }
 (function sheenLoop() { setTimeout(function () { try { sheen(); } catch (e) { } sheenLoop(); }, 30000 + Math.random() * 30000); })();
 function uiFlag(k, v) { if (S && SAVEID) serverAct('uiSet', { k: k, v: v }).catch(function () { }); }
-function go(t, keep) { var fk = tabFeat(t); if (fk && S && featNew(fk)) { S.featSeen[fk] = 1; uiFlag('featSeen', S.featSeen); } if (t !== ST.tab) { ST.newTab = null; ST.newShow = []; ST.calMonth = null; ST.ligaLvl = null; ST.md = null; ST.mdLvl = null; } var dd0 = $('.dd'); if (dd0) dd0.remove(); ST.tab = t; render(true); if (!keep) { var m = $('#tabs'); if (m && m.getBoundingClientRect().top < 0) window.scrollTo(0, Math.max(0, m.getBoundingClientRect().top + window.scrollY - 10)); } }
+function go(t, keep) { setTimeout(function () { try { mbarSync(); } catch (e) {} }, 0); var fk = tabFeat(t); if (fk && S && featNew(fk)) { S.featSeen[fk] = 1; uiFlag('featSeen', S.featSeen); } if (t !== ST.tab) { ST.newTab = null; ST.newShow = []; ST.calMonth = null; ST.ligaLvl = null; ST.md = null; ST.mdLvl = null; } var dd0 = $('.dd'); if (dd0) dd0.remove(); ST.tab = t; render(true); if (!keep) { var m = $('#tabs'); if (m && m.getBoundingClientRect().top < 0) window.scrollTo(0, Math.max(0, m.getBoundingClientRect().top + window.scrollY - 10)); } }
 function renderTab() {
   stopIg(); try { pileClear(); } catch (e) {} var nsy = $('#navsym'); if (nsy) { nsy.innerHTML = symHang();  }
   var f = { rekorde: tRekorde, personal: tPersonal, club: tClub, yteams: tYTeams, vkauf: tVkauf, skills: tSkills, stadion: tStadion, events: tEvents, privat: tPriv, home: tHome, kader: tKader, aufst: tAufst, training: tTraining, jugend: tJugend, kal: tKal, liga: tLiga, pokal: tPokal, transfer: tTransfer, fin: tFin, spons: tSpons, verein: tVerein, fans: tFans, partner: tPartner, med: tMed, psponsor: tPsponsor, jcamps: tJcamps, scout: tScout, masc: tMasc, kurse: tKurse, ausstatter: tAusstatter, manager: tManager, erfolge: tErfolge, news: tNews, missionen: tMissionen }[ST.tab] || tHome;

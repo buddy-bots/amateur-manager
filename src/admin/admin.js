@@ -28,6 +28,7 @@ function start() {
     if (!p || !p.is_admin) return gate('Kein Zugriff. Diese Seite ist nur für den Entwickler.');
     var X = MGR_DATA; D0 = MGR.normalize({ regeln: X.REGELN, ligen: X.LIGEN, ausbau: X.AUSBAU, camps: X.CAMPS, events: X.EVENTS, konfig: X.KONFIG, mails: X.MAILS, vornamen: X.VORNAMEN, nachnamen: X.NACHNAMEN });
     $('#who').textContent = p.display_name; nav('over');
+    setTimeout(pwaEnsure, 1500);
   }).catch(function (e) { if (e && (e.status === 401 || e.status === 403)) { authSignOut(); return loginGate('Sitzung abgelaufen – bitte neu anmelden.'); } gate('Fehler: ' + ((e && e.message) || e)); });
 }
 function loginGate(err) {
@@ -163,6 +164,13 @@ function shrink(file, max) {
     img.src = url;
   });
 }
+// App-Symbol für Android (Web-App-Manifest): feste Dateien pwa/icon-512.png + pwa/icon-192.png im Speicher, erzeugt aus dem Favicon im Admin
+function pubUrl(path) { return SB.url + '/storage/v1/object/public/media/' + String(path).split('/').map(encodeURIComponent).join('/'); }
+function pwaMake(path) { return new Promise(function (res, rej) { var im = new Image(); im.crossOrigin = 'anonymous'; im.onload = function () { res(im); }; im.onerror = function () { rej(new Error('Favicon konnte nicht geladen werden.')); }; im.src = pubUrl(path) + '?v=' + Date.now(); }).then(function (im) {
+    return [512, 192].reduce(function (pr, n) { return pr.then(function () { var c = document.createElement('canvas'); c.width = c.height = n; var g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, n, n); var sc = Math.max(n / im.naturalWidth, n / im.naturalHeight), w = im.naturalWidth * sc, h = im.naturalHeight * sc; g.drawImage(im, (n - w) / 2, (n - h) / 2, w, h);
+      return new Promise(function (r2) { c.toBlob(r2, 'image/png'); }).then(function (b) { return ensureFresh().then(function () { return fetch(SB.url + '/storage/v1/object/media/pwa/icon-' + n + '.png', { method: 'POST', headers: { apikey: SB.key, Authorization: 'Bearer ' + SESSION.access_token, 'Content-Type': 'image/png', 'x-upsert': 'true', 'cache-control': 'max-age=300' }, body: b }); }).then(function (r) { if (!r.ok) throw new Error('App-Symbol: Upload fehlgeschlagen (' + r.status + ')'); }); }); }); }, Promise.resolve());
+  }).then(function () { return rest('game_config', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates' }, body: { key: 'pwaIconSrc', value: path, updated_at: new Date().toISOString(), updated_by: SESSION.user.id } }); }); }
+function pwaEnsure() { var f = MAP['app.favicon']; (f ? Promise.resolve() : loadMap()).then(function () { f = MAP['app.favicon']; if (!f) return; return rest('game_config?select=value&key=eq.pwaIconSrc').then(function (r) { if (r && r[0] && r[0].value === f.path) return; return pwaMake(f.path).then(function () { toast('App-Symbol für Android aktualisiert ✓'); }); }); }).catch(function (e) { console.warn(e); }); }
 function upload(key, file, quiet) {
   if (!quiet) toast('Lade hoch …');
   return shrink(file, maxFor(key)).then(function (o) {
@@ -171,7 +179,7 @@ function upload(key, file, quiet) {
       return fetch(SB.url + '/storage/v1/object/media/' + encodeURIComponent(path), { method: 'POST', headers: { apikey: SB.key, Authorization: 'Bearer ' + SESSION.access_token, 'Content-Type': o.type }, body: o.blob });
     }).then(function (r) { if (!r.ok) return r.text().then(function (t) { var m0 = t; try { m0 = JSON.parse(t).message || t; } catch (e) {} throw new Error('Upload fehlgeschlagen (' + r.status + '): ' + m0); }); }, function () { throw new Error('Upload abgebrochen – Verbindung unterbrochen. Bitte nochmal versuchen (' + Math.round(o.blob.size / 1024) + ' KB).'); })
       .then(function () { var old = MAP[key]; return rest('media', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates' }, body: { key: key, path: path, updated_at: new Date().toISOString() } }).then(function () { if (old) removeFile(old.path); }); })
-      .then(function () { if (!quiet) toast('Gespeichert ✓'); MAP[key] = { key: key, path: path }; });
+      .then(function () { if (!quiet) toast('Gespeichert ✓'); MAP[key] = { key: key, path: path }; if (key === 'app.favicon') pwaMake(path).then(function () { toast('App-Symbol für Android aktualisiert ✓'); }, function (e) { toast(e.message, true); }); });
   }).catch(function (e) { toast(e.message, true); });
 }
 function removeFile(path) { return ensureFresh().then(function () { return fetch(SB.url + '/storage/v1/object/media', { method: 'DELETE', headers: { apikey: SB.key, Authorization: 'Bearer ' + SESSION.access_token, 'Content-Type': 'application/json' }, body: JSON.stringify({ prefixes: [path] }) }); }).catch(function () { }); }

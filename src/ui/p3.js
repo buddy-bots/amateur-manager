@@ -880,7 +880,7 @@ function formBox(L) {
 }
 function slotMenu(i, ev) {
   ev.stopPropagation(); var o = $('.minim'); if (o) o.remove(); var s = V.lineup.slots[i];
-  var m = document.createElement('div'); m.className = 'minim'; m.style.left = Math.min(window.innerWidth - 180, ev.pageX - 20) + 'px'; m.style.top = (ev.pageY + 10) + 'px';
+  var m = document.createElement('div'); m.className = 'minim'; m.style.left = Math.min(vpW() - 180, ev.pageX - 20) + 'px'; m.style.top = (ev.pageY + 10) + 'px';
   m.innerHTML = '<button onclick="this.parentNode.remove();subPanel(' + i + ')">🔁 Wechseln</button>' + (s.pid ? '<button onclick="this.parentNode.remove();playerPop(' + s.pid + ')">ℹ️ Spielerinfo</button>' : '');
   document.body.appendChild(m); setTimeout(function () { document.addEventListener('click', function cl(e) { if (!m.contains(e.target)) { m.remove(); } document.removeEventListener('click', cl, true); }, true); }, 0);
 }
@@ -888,7 +888,7 @@ function subPanel(i) {
   var s = V.lineup.slots[i]; var o = $('.side'); if (o) o.remove();
   var ps = V.players.filter(function (p) { return !p.inj && !p.ban && !(p.loan && p.loan.to) && p.id !== s.pid; }).sort(function (a, b) { return (b.pos === s.pos) - (a.pos === s.pos) || (b.pos2 === s.pos) - (a.pos2 === s.pos) || b.str - a.str; });
   var pt = $('#pitch'), r = pt ? pt.getBoundingClientRect() : { right: 400, top: 200 }; var wide = window.innerWidth > 900;
-  var d = document.createElement('div'); d.className = 'side'; d.style.left = (wide ? Math.min(window.innerWidth - 310, r.right + window.scrollX + 12) : 10) + 'px'; d.style.top = (r.top + window.scrollY) + 'px';
+  var d = document.createElement('div'); d.className = 'side'; d.style.left = (wide ? Math.min(vpW() - 310, r.right + window.scrollX + 12) : 10) + 'px'; d.style.top = (r.top + window.scrollY) + 'px';
   d.innerHTML = '<div class="hd"><span>⇄ ' + s.pos + (s.n ? ' · ' + esc(s.n) + ' raus' : '') + '</span><button class="sm" onclick="this.closest(\'.side\').remove()">✕</button></div><div class="bd">' + ps.map(function (p) { var f = p.pos === s.pos ? 100 : p.pos2 === s.pos ? 90 : null; return '<div class="pl" onclick="this.closest(\'.side\').remove();act(\'swap\',{slot:' + i + ',pid:' + p.id + '},{quiet:true})"><span class="pb ' + p.pos + '">' + p.pos + '</span><div><b>' + esc(p.n) + '</b><div class="meta">' + stars(p.talLo, p.talHi) + '<span>Fit ' + p.fit + '</span>' + (f ? '<span class="pill ' + (f === 100 ? 'g' : 'y') + '">' + f + ' %</span>' : '<span class="pill r">fremd</span>') + (p.inXI ? '<span class="pill g">spielt</span>' : '') + '</div></div>' + strBox(p.str) + '</div>'; }).join('') + '</div>';
   document.body.appendChild(d);
   var hd = d.querySelector('.hd'); hd.onpointerdown = function (e) { if (e.target.closest('button')) return; var x0 = e.clientX - d.offsetLeft, y0 = e.clientY - d.offsetTop; hd.setPointerCapture(e.pointerId); hd.onpointermove = function (m) { d.style.left = (m.clientX - x0) + 'px'; d.style.top = (m.clientY - y0) + 'px'; }; hd.onpointerup = function () { hd.onpointermove = null; }; };

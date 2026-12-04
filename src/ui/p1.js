@@ -28,6 +28,7 @@ var GROUPS = [
 function tabFeat(t) { var f = null; GROUPS.forEach(function (g) { if (g[0] === t && g[3]) f = g[3]; (g[2] || []).forEach(function (s) { if (s[0] === t) f = s[2] || null; }); }); return f; }
 function groupOf(t) { var r = t; GROUPS.forEach(function (g) { if (g[0] === t) r = g[0]; (g[2] || []).forEach(function (s) { if (s[0] === t) r = g[0]; }); }); return r; }
 document.addEventListener('click', function (e) { if (e.isTrusted || e.pageY) { LASTY = e.pageY; LASTX = e.pageX; LASTT = Date.now(); } }, true);
+function vpW() { return document.documentElement.clientWidth || window.innerWidth; } // Layout-Breite (iPhone: innerWidth = nur sichtbarer Zoom-Ausschnitt)
 function $(s) { return document.querySelector(s); }
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 function eur(x) { x = Math.round(x || 0); return (x < 0 ? '−' : '') + Math.abs(x).toLocaleString('de-DE') + ' €'; }
@@ -186,7 +187,7 @@ function fxCardOld(title, list, x, y) {
   if (!list || !list.length) return;
   var el = document.createElement('div'); el.className = 'fxcard';
   el.innerHTML = '<b>' + esc(title) + '</b>' + list.map(function (t) { t = String(t); var c = /^\+|steigt|höher|neue|gewonnen|unterschreibt|wechselt/.test(t) && !/−|-\d/.test(t) ? 'p' : /−|-\d|sinkt|weniger|verletzt|verloren/.test(t) ? 'n' : ''; return '<span class="ch ' + c + '">' + esc(t) + '</span>'; }).join('');
-  el.style.left = Math.min(window.innerWidth - 60, Math.max(60, x != null ? x : LASTX)) + 'px'; el.style.top = Math.max(10, (y != null ? y : LASTY) - 70) + 'px';
+  el.style.left = Math.min(vpW() - 60, Math.max(60, x != null ? x : LASTX)) + 'px'; el.style.top = Math.max(10, (y != null ? y : LASTY) - 70) + 'px';
   $('#fxl').appendChild(el); setTimeout(function () { el.remove(); }, 4000);
   var np = el.querySelectorAll('.ch.p').length, nn = el.querySelectorAll('.ch.n').length; if (np > nn) rewardFx(x != null ? x : LASTX, y != null ? y : LASTY);
 }

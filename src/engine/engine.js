@@ -908,7 +908,7 @@ var MGR = (function () {
     return { def: CFGDEF, now: CFGNOW, lv: Object.keys(D.lv).map(function (l) { var L = D.lv[l]; return { l: +l, name: L.name, short: L.short, size: L.size, up: L.up, down: L.down, budget: L.budget, zus: L.zus, ticket: L.ticket, spons: L.spons, tv: L.tv, lo: L.lo, hi: L.hi, licCap: L.licCap, licFlut: L.licFlut, licRasen: L.licRasen, prize: L.prize, sal: SALR[l] || SALDEF[l], salDef: SALDEF[l], cap: CAPR[l] || null, start: LIGA_LVL[l] || 0 }; }),
       xp: XPLV.slice(), feat: FEATURES.map(function (f) { return { lvl: f[0], k: f[1], n: f[2], d: f[3] || '' }; }), items: D.itemList.map(function (it) { return { id: it.id, cat: it.cat, name: it.name, desc: it.desc, cost: it.cost, monthly: it.monthly, days: it.days, req: it.req, flvl: itemLvl(it), lic: LICI[it.id] || 0 }; }),
       courses: COURSES.map(function (c) { return { id: c[0], name: c[1], by: c[2], cost: c[3], days: c[4], fx: c[6] }; }), cups: Object.keys(CUPS).map(function (k) { return { k: k, name: CUPS[k].name, prize: CUPS[k].prize.slice() }; }),
-      insta: INSTA, inj: INJL, injDef: INJ_DEF, rewards: { def: RWDEF, src: RWC, reg: RWREG }, platz: PLATZP || platzDef(D), platzDef: platzDef(D), dayev: Object.keys(DAYEV).map(function (k) { return { k: k, name: DAYEV[k][0], d: DAYEV[k][1], cost: DAYEV[k][2] }; }), rounds: RNAMES };
+      insta: INSTA, inj: INJL, injDef: INJ_DEF, rewards: { def: RWDEF, src: RWC, reg: RWREG }, platz: PLATZP || platzDef(D), platzDef: platzDef(D), dayev: Object.keys(DAYEV).map(function (k) { return { k: k, name: DAYEV[k][0], d: DAYEV[k][1], cost: DAYEV[k][2] }; }), rounds: RNAMES, mev: Object.keys(MEVDEF).map(function (k) { var d = MEVDEF[k]; return { k: k, n: d.n, ic: d.ic, maps: d.maps, cost: d.cost, fans: d.fans, follow: d.follow, fun: !!d.fun, months: d.months || null }; }), mevG: MEVG };
   }
   // Liganame ohne Staffel/Gruppe/Nummer: „Landesliga Südbaden 2“ → „Landesliga Südbaden“
   function ligaName(n) { var s = String(n || '').replace(/^\d{2,4}\s+/, '').replace(/^BZL\b/, 'Bezirksliga').replace(/\bHerren\b/g, '').replace(/\s*\([^)]*Staffel\)/g, '').replace(/,?\s*\b(Staffel|Gruppe)\s+[\wÄÖÜäöü]+\b/gi, '').replace(/,\s*\d+\b/g, '').replace(/\s*\(K\)/g, '').replace(/\s*\(([^)]+)\)$/, ' $1').replace(/\s{2,}/g, ' ').trim();
@@ -1437,6 +1437,83 @@ var MGR = (function () {
     return out; }
   function duoMatch(S, res, gf, ga) { S.duo = S.duo || {}; duoPairs(S).forEach(function (q) { var xa = (res.played || {})[q[0].id], xb = (res.played || {})[q[1].id]; if (!xa || !xb || (xa.min || 0) < 45 || (xb.min || 0) < 45) return;
     var g = 2.5 * (q[2] === "AB" ? 1.5 : 1); if (gf > ga || (q[2] === 'AB' && ga === 0) || ((xa.grade || 6) <= 2.5 && (xb.grade || 6) <= 2.5)) g += 1.5; var k = duoK(q[0].id, q[1].id), e = S.duo[k] = S.duo[k] || { v: 0, gp: 0 }; e.v = Math.min(100, Math.round((e.v + g) * 10) / 10); e.gp++; e.d = S.date; }); }
+  /* ---------- Mini-Events auf den Karten (Academy Campus, Vereinsgelände, Med. Abteilung) – Admin: game_config „mapev“ */
+  var MEVDEF = {
+    lamp: { n: 'Laterne kaputt', ic: '💡', maps: ['campus', 'verein', 'med'], cost: 150, fans: 0.6, follow: 8, ttl: 6, t: 'Eine Straßenlaterne auf dem Gelände ist ausgefallen. Abends ist es dort jetzt ziemlich dunkel.' },
+    tree: { n: 'Baum umgestürzt', ic: '🌳', maps: ['campus', 'verein', 'med'], cost: 400, fans: 0.5, follow: 6, ttl: 6, t: 'Der Sturm letzte Nacht hat einen Baum umgeworfen – er liegt quer über dem Weg.' },
+    graffiti: { n: 'Graffiti an der Wand', ic: '🎨', maps: ['campus', 'verein', 'med'], cost: 250, fans: 0.5, follow: 5, ttl: 7, t: 'Jemand hat in der Nacht eine Wand besprüht.', pen: { fans: -0.5 } },
+    mole: { n: 'Rasenschaden', ic: '🕳️', maps: ['campus', 'verein'], cost: 300, fans: 0, follow: 0, ttl: 4, t: 'Ein Maulwurf hat den Platz umgegraben. Ohne Reparatur ist das Training ein paar Tage schwächer.', pen: { tr: 5 } },
+    pipe: { n: 'Rohrbruch', ic: '💧', maps: ['verein', 'med'], cost: 900, fans: 0, follow: 0, ttl: 3, urg: 1, t: 'In der Kabine steht das Wasser – ein Rohr ist geplatzt! Das muss schnell repariert werden.', pen: { moral: -4, fans: -0.5, cost: 1500 } },
+    ball: { n: 'Ball beim Nachbarn', ic: '⚽', maps: ['campus', 'verein'], cost: 200, fans: 0.8, follow: 10, ttl: 4, t: 'Ein Schuss ging über den Zaun – beim Nachbarn ist eine Fensterscheibe kaputt.', pen: { fans: -1.5 } },
+    litter: { n: 'Müll nach dem Spiel', ic: '🗑️', maps: ['verein'], cost: 350, fans: 1, follow: 8, ttl: 3, t: 'Nach dem Heimspiel liegt rund um den Sportpark überall Müll.', pen: { fans: -0.8 } },
+    school: { n: 'Schulklasse zu Besuch', ic: '🏫', maps: ['campus'], cost: 0, fans: 0.3, follow: 20, ttl: 3, t: 'Eine Grundschulklasse fragt, ob sie sich die Academy anschauen darf. Vielleicht ist ja ein Talent dabei?' },
+    flood: { n: 'Flutlicht defekt', ic: '🔦', maps: ['verein'], cost: 1200, fans: 0, follow: 0, ttl: 4, urg: 1, t: 'Ein Flutlichtmast im Sportpark ist ausgefallen. Bei Abendspielen wird es knapp.', pen: { fans: -2, moral: -2 } },
+    snow: { n: 'Schnee auf dem Gelände', ic: '❄️', maps: ['campus', 'verein', 'med'], months: [12, 1, 2], cost: 300, fans: 0.4, follow: 4, ttl: 4, t: 'Über Nacht ist ordentlich Schnee gefallen – Wege und Parkplatz sind zu.' },
+    leaves: { n: 'Laub auf den Wegen', ic: '🍂', maps: ['campus', 'verein', 'med'], months: [10, 11], cost: 150, fans: 0.3, follow: 3, ttl: 5, t: 'Die Wege sind voller nassem Laub – rutschig für Spieler und Besucher.' },
+    fox: { n: 'Fuchs auf dem Platz', ic: '🦊', maps: ['campus', 'verein'], cost: 0, fans: 0, follow: 8, ttl: 2, fun: 1, t: 'Ein Fuchs spaziert seelenruhig über den Platz. Schnell ein Foto für Social Media?' },
+    ducks: { n: 'Enten am Teich', ic: '🦆', maps: ['campus', 'med'], cost: 0, fans: 0, follow: 6, ttl: 3, fun: 1, t: 'Eine Entenfamilie ist am Teich eingezogen. Die Fans würden sich über ein Foto freuen.' }
+  };
+  var MEVG = { on: 1, perWeek: 1.5, leagueF: 0.12 };
+  function mevCfg(k) { var C = (CFGNOW || {}).mapev || {}, d = MEVDEF[k], o = C[k] || {}, nv = function (v, x) { return v === '' || v == null || isNaN(+v) ? x : +v; }; return { on: o.on == null ? 1 : +o.on, cost: nv(o.cost, d.cost), fans: nv(o.fans, d.fans), follow: nv(o.follow, d.follow) }; }
+  function mevG() { var C = ((CFGNOW || {}).mapev || {})._ || {}, nv = function (v, x) { return v === '' || v == null || isNaN(+v) ? x : +v; }; return { on: C.on == null ? MEVG.on : +C.on, perWeek: nv(C.perWeek, MEVG.perWeek), leagueF: nv(C.leagueF, MEVG.leagueF) }; }
+  var MEVIDS = { campus: ['aplatz', 'jzentrum', 'internat', 'agym', 'astadion', 'sprachschule', 'bushalt', 'ubahn'], verein: ['vereinsheim2', 'kabinen2', 'fitnessraum', 'indoor', 'tplatz2', 'parkplatz', 'bus', 'geschaeftsstelle', 'bauhof'], med: ['physio', 'arzt', 'reha', 'lab', 'ernaehrung', 'mrt', 'pool', 'therapeut', 'ortho', 'auge', 'zahn'] };
+  function mevBuilt(S, map) { return MEVIDS[map].filter(function (id) { return map === 'med' ? ((S.bv || {})['m_' + id] || {}).st > 0 : !!(S.built || {})[id]; }); }
+  function mevSpot(S, k, map) { var B = mevBuilt(S, map);
+    switch (k) {
+      case 'lamp': return 'lamp:' + rint(0, 11);
+      case 'mole': return map === 'campus' ? (B.indexOf('aplatz') >= 0 ? 'b:aplatz' : null) : (B.indexOf('tplatz2') >= 0 && R() < 0.5 ? 'b:tplatz2' : 'deco:sportpark');
+      case 'pipe': { var c = B.filter(function (id) { return /kabinen2|vereinsheim2|physio|reha|pool|arzt/.test(id); }); return c.length ? 'b:' + pick(c) : null; }
+      case 'graffiti': { var g = B.filter(function (id) { return !/aplatz|tplatz2|parkplatz|pool|heli/.test(id); }); return g.length ? 'b:' + pick(g) : map === 'verein' ? 'deco:sportpark' : null; }
+      case 'litter': case 'flood': return 'deco:sportpark';
+      case 'fox': return map === 'verein' ? 'deco:sportpark' : B.indexOf('aplatz') >= 0 ? 'b:aplatz' : 'park';
+      case 'ducks': return 'pond';
+      case 'school': return 'park';
+      default: return 'road:' + rint(0, 5);
+    } }
+  function mevDay(S, D) {
+    S.mev = S.mev || []; var G = mevG();
+    // Abgelaufen: Folgen fürs Ignorieren
+    S.mev = S.mev.filter(function (e) { if (e.until >= S.date) return true; var d = MEVDEF[e.k], pen = e.v === 'fan' ? null : d && d.pen; if (!pen) return false;
+      var t = [];
+      if (pen.fans) { S.fans = clamp((S.fans || 50) + pen.fans, 0, 100); t.push('Fans ' + pen.fans); }
+      if (pen.moral) { S.moral = clamp((S.moral || 60) + pen.moral, 0, 100); t.push('Moral ' + pen.moral); }
+      if (pen.cost) { book(S, 'Reinigung & Material', -pen.cost); t.push('Folgeschaden ' + euro(pen.cost)); }
+      if (pen.tr) { S.mevTr = addDays(S.date, pen.tr); t.push('Training ' + pen.tr + ' Tage schwächer'); }
+      msg(S, 'verein', d.ic + ' ' + d.n + ' wurde nicht erledigt: ' + t.join(', ') + '.'); return false; });
+    if (!G.on || S.mev.length >= 3) return;
+    var tier = Math.max(0, (D.maxLvl || 11) - (S.lvl || D.maxLvl || 11)), p = G.perWeek / 7 * (1 + G.leagueF * tier);
+    if (R() >= p) return;
+    var mon0 = +S.date.slice(5, 7), map = pick(['campus', 'verein', 'med'].filter(function (m) { return !S.mev.some(function (e) { return e.map === m; }) && (m === 'verein' || mevBuilt(S, m).length); }));
+    if (!map) return;
+    var ks = Object.keys(MEVDEF).filter(function (k) { var d = MEVDEF[k]; return d.maps.indexOf(map) >= 0 && mevCfg(k).on && (!d.months || d.months.indexOf(mon0) >= 0) && !S.mev.some(function (e) { return e.k === k; }); }), tries = 0;
+    while (ks.length && tries++ < 6) { var k = pick(ks), sp = mevSpot(S, k, map); if (!sp) { ks.splice(ks.indexOf(k), 1); continue; }
+      S.mevN = (S.mevN || 0) + 1; S.mev.push({ id: 'e' + S.mevN, k: k, map: map, sp: sp, d0: S.date, until: addDays(S.date, MEVDEF[k].ttl), v: k === 'graffiti' && R() < 0.4 ? 'fan' : '' }); msg(S, 'verein', MEVDEF[k].ic + ' ' + MEVDEF[k].n + ' – ' + { campus: 'Academy Campus', verein: 'Vereinsgelände', med: 'Med. Abteilung' }[map] + '. Schau auf der Karte vorbei' + (MEVDEF[k].fun ? '.' : ' (bis ' + addDays(S.date, MEVDEF[k].ttl).slice(8, 10) + '.' + addDays(S.date, MEVDEF[k].ttl).slice(5, 7) + '.).')); return; }
+  }
+  function mevOpts(e) { var d = MEVDEF[e.k], c = mevCfg(e.k), base = { cost: c.cost, fans: c.fans, follow: c.follow };
+    switch (e.k) {
+      case 'tree': case 'snow': return [{ l: e.k === 'tree' ? 'Wegräumen lassen' : 'Räumdienst holen', cost: c.cost, fans: c.fans, follow: c.follow }, { l: 'Spieler packen mit an', cost: 0, fit: e.k === 'tree' ? -4 : -3, moral: 2, follow: Math.round(c.follow / 2) }];
+      case 'graffiti': return e.v === 'fan' ? [{ l: 'Stehen lassen', cost: 0, fans: Math.round(c.fans * 24) / 10, follow: c.follow * 2 }, { l: 'Übermalen lassen', cost: c.cost, fans: -1 }] : [{ l: 'Entfernen lassen', cost: c.cost, fans: c.fans, follow: c.follow }];
+      case 'litter': return [{ l: 'Aufräumaktion mit den Fans', cost: 0, fans: c.fans, follow: c.follow }, { l: 'Reinigungsfirma beauftragen', cost: c.cost, fans: Math.round(c.fans * 3) / 10 }];
+      case 'school': return [{ l: 'Führung geben', cost: c.cost, fans: c.fans, follow: c.follow, talent: 0.25 }];
+      case 'fox': case 'ducks': return [{ l: 'Foto posten', cost: 0, follow: c.follow }];
+      case 'mole': return [{ l: 'Rasen reparieren', cost: c.cost, fans: c.fans, follow: c.follow }];
+      case 'pipe': return [{ l: 'Notdienst rufen', cost: c.cost }];
+      case 'flood': return [{ l: 'Mast reparieren', cost: c.cost }];
+      case 'ball': return [{ l: 'Entschuldigen & bezahlen', cost: c.cost, fans: c.fans, follow: c.follow }];
+    }
+    return [{ l: 'Reparieren lassen', cost: base.cost, fans: base.fans, follow: base.follow }]; }
+  function mevView(S) { return (S.mev || []).map(function (e) { var d = MEVDEF[e.k]; return { id: e.id, k: e.k, map: e.map, sp: e.sp, v: e.v, n: d.n, ic: d.ic, urg: !!d.urg, fun: !!d.fun, until: e.until, t: e.v === 'fan' ? 'Die Ultras haben über Nacht ein großes Vereinswappen an die Wand gesprüht – sieht richtig gut aus!' : d.t, pen: e.v === 'fan' ? null : d.pen || null, opts: mevOpts(e) }; }); }
+  function mevDo(S, D, p) { var e = (S.mev || []).filter(function (x) { return x.id === p.id; })[0]; if (!e) err('Dieses Ereignis ist schon erledigt.');
+    var o = mevOpts(e)[+p.o || 0]; if (!o) err('Unbekannte Auswahl.'); if (o.cost > 0 && S.cash < o.cost) err('Dafür reicht das Bargeld nicht (' + euro(o.cost) + ').');
+    var t = [];
+    if (o.cost > 0) { book(S, 'Reinigung & Material', -o.cost); t.push('−' + euro(o.cost)); }
+    if (o.fans) { S.fans = clamp((S.fans || 50) + o.fans, 0, 100); t.push('Fans ' + (o.fans > 0 ? '+' : '') + o.fans); }
+    if (o.follow) { followAdd(S, o.follow); t.push('+' + o.follow + ' Follower'); }
+    if (o.moral) { S.moral = clamp((S.moral || 60) + o.moral, 0, 100); t.push('Moral +' + o.moral); }
+    if (o.fit) { S.players.forEach(function (q) { if (!q.inj) q.fit = clamp(q.fit + o.fit, 20, 100); }); t.push('Fitness ' + o.fit); }
+    if (o.talent && R() < o.talent) { try { var y = newYouth(S, D, false); if (youthAdd(S, y)) t.push('🌟 ' + y.n + ' will in die Academy!'); } catch (eY) { } }
+    S.mev.splice(S.mev.indexOf(e), 1);
+    return MEVDEF[e.k].ic + ' ' + o.l + (t.length ? ': ' + t.join(' · ') : ''); }
   function duoWeek(S) { if (!S.duo) return; var ids = {}; S.players.forEach(function (p) { ids[p.id] = p; }); Object.keys(S.duo).forEach(function (k) { var e = S.duo[k], ab = k.split('-'), A = ids[ab[0]], B = ids[ab[1]]; if (!A || !B) { e.v -= 10; } else if (!e.d || diffDays(e.d, S.date) >= 7) e.v -= ((A.inj || 0) > 14 || (B.inj || 0) > 14) ? 3 : 1; if (e.v <= 0) delete S.duo[k]; }); }
   function duoScale(S, f) { Object.keys(S.duo || {}).forEach(function (k) { S.duo[k].v = Math.round(S.duo[k].v * f * 10) / 10; if (S.duo[k].v <= 0) delete S.duo[k]; }); }
   function duoFx(S) { var A = [], O = []; duoPairs(S).forEach(function (q) { var e = (S.duo || {})[duoK(q[0].id, q[1].id)]; (q[2] === 'AB' ? A : O).push(e ? e.v / 100 : 0); }); var av = function (L) { return L.length ? L.reduce(function (a, b) { return a + b; }, 0) / L.length : 0; }; return { d: av(A), a: av(O) }; }
@@ -2263,6 +2340,7 @@ var MGR = (function () {
     v16Day(S, D); fixClash(S, D);
     (function () { var md = S.date.slice(5); if (md !== '05-31' && md !== '06-24') return; var en = S.players.filter(function (p) { return p.ce <= S.season + 1 && !p.self && !(p.loan && p.loan.from); }); if (!en.length) return; infoMail(S, 'Sportlicher Leiter', (md === '05-31' ? 'In einem Monat: ' : 'Letzte Erinnerung: ') + en.length + ' Verträge laufen aus', 'Zum 30.06. laufen diese Verträge aus: ' + en.map(function (p) { return p.n + ' (' + p.dp + ', ' + p.age + ' J.)'; }).join(', ') + '. Wer bleiben soll, braucht vorher eine Verlängerung – sonst ist er zur neuen Saison weg.', 'info'); })();
     if (S.date === wkStart(S)) try { duoWeek(S); } catch (eDw) { }
+    try { mevDay(S, D); } catch (eMv) { }
     if (S.date.slice(5) === '01-01') duoScale(S, 0.85); // Winterpause
     if (S.date.slice(5) === '06-17' && S.yt && S.yt.u19 && S.built.u19) { var lv19 = (S.yt.u19.sq || []).filter(function (y) { return y.age >= YTAGE.u19[1]; }); if (lv19.length) infoMail(S, 'Academy-Leiter', '❗ ' + lv19.length + ' Academy-Spieler verlassen uns zum Saisonende', 'In zwei Wochen sind diese Spieler zu alt für die U19 und verlassen den Verein, wenn sie keinen Vertrag für die erste Mannschaft bekommen:\n\n' + lv19.map(function (y) { return '• ' + y.n + ' (' + y.age + ', Stärke ' + Math.round(y.str) + ')'; }).join('\n') + '\n\nVerträge gibst du in den Academy Teams über ✍️.', 'info'); }
     var nd = addDays(S.date, 1);
@@ -2841,6 +2919,7 @@ var MGR = (function () {
     if (S.fired && a !== 'noop') err('Du wurdest entlassen. Starte ein neues Spiel.');
     switch (a) {
       case 'noop': break;
+      case 'mev': info = mevDo(S, D, p); break;
       case 'misClaim': { var MV = misView(S, D), mk = String(p.k || ''), mm = MV.daily.concat(MV.career).filter(function (x) { return x.id === mk; })[0]; if (!mm || mm.st !== 'done') err('Diese Mission ist noch nicht geschafft.');
         if (mk.indexOf('d:') === 0) { if (!MV.dailyOn) err('Tagesmissionen gibt es ab Level ' + featLvl('tagesmissionen') + '.'); S.dm.got[mk.slice(2)] = 1; mcAdd(S, 'dmdone'); if (Object.keys(S.dm.got).length >= 3 && S.dm.coin !== S.dm.day) { S.dm.coin = S.dm.day; rwGive(S, RW('tagesm'), 'Alle Tagesmissionen'); } } else { if (!MV.careerOn) err('Karriere-Missionen gibt es ab Level ' + featLvl('missionen') + '.'); cmInit(S); var cix = +mk.slice(2); if (Math.floor(cix / 10) !== S.cms || S.cmc[cix]) err('Diese Mission ist nicht offen.'); S.cmc[cix] = 1; S.cmi = (S.cmi || 0) + 1; if (Object.keys(S.cmc).length >= Math.min(10, CMISS.length - S.cms * 10) && S.cms * 10 + 10 < CMISS.length) { cmStageOpen(S, S.cms + 1); rwGive(S, RW('karriere'), 'Karriere-Stufe ' + S.cms); msg(S, 'erfolg', '🏆 Karriere-Stufe ' + S.cms + ' abgeschlossen – Stufe ' + (S.cms + 1) + ' ist jetzt offen!'); } }
         info = misPay(S, mm.rw, mm.t);
@@ -3824,7 +3903,7 @@ var MGR = (function () {
   function isTrainDay(S, D, d) { return S.lvl >= 7 && (dow(d) === 2 || dow(d) === 4) && !(S.camp && d >= S.camp.from && d <= S.camp.to) && !svwGames(S, D).some(function (g) { return g.d === d; }); }
   function doTraining(S, D, t, focus, score, mult) {
     var T = TRAIN[t]; if (!T) err('Unbekanntes Training.'); var e = eff(S, D);
-    var pos = T[1]; var out = []; var man = score != null; var good = (man ? 0.3 + score * 0.65 : 0.56) + (e.dev || 0) / 300 + (S.train.int === 'hart' ? -0.04 : 0);
+    var pos = T[1]; var out = []; var man = score != null; var good = (man ? 0.3 + score * 0.65 : 0.56) + (e.dev || 0) / 300 + (S.train.int === 'hart' ? -0.04 : 0) + (S.mevTr && S.mevTr >= S.date ? -0.06 : 0); // Rasenschaden (Mini-Event) nicht repariert
     var ps = S.players.filter(function (p) { return !p.inj && !(p.loan && p.loan.to); });
     ps.forEach(function (p) {
       // Nur wer betroffen ist, trainiert mit (z. B. Torwarttraining nur für Torhüter) – die anderen erholen sich leicht
@@ -4247,7 +4326,7 @@ var STOCKS = [['MAST', 'Mainstahl AG', 23.02, 0.03, '#009999'], ['VESP', 'Vega S
     var fitAvg = S.players.length ? Math.round(S.players.reduce(function (a, p) { return a + p.fit; }, 0) / S.players.length) : 0;
     var lv = levelOf(S.xp || 0);
     return {
-      full: S.full, mlvl: S.mlvl || 1, xp: Math.floor(S.xp || 0), xpGame: Math.floor(S.xpGame || 0), level: lv, features: FEATURES, xplv: XPLV,
+      mev: mevView(S), full: S.full, mlvl: S.mlvl || 1, xp: Math.floor(S.xp || 0), xpGame: Math.floor(S.xpGame || 0), level: lv, features: FEATURES, xplv: XPLV,
       pots: { cash: Math.round(S.cash), tb: Math.round(S.tb), sav: Math.round(S.sav) }, wealth: Math.round(wealth(S)), alloc: S.alloc,
       stufen: { fans: S.lvFans, board: S.lvBoard, moral: S.lvMoral }, fanbase: S.fanbase, fitness: fitAvg,
       feed: S.feed, mails: S.mails, youth: S.youth.map(function (y) { var w0y = wkStart(S); return { mt: y.mt === w0y, solo: y.solo === w0y, mtG: y.mt === w0y ? y.mtG || 0 : 0, soloG: y.solo === w0y ? y.soloG || 0 : 0, up: S.players.some(function (q) { return q.ytTmp && q.ytTmp.id === y.id; }), bday: y.bday || null, id: y.id, dS: Math.round((y.str - (y.s0 != null ? y.s0 : y.str)) * 10) / 10, from: y.from || null, n: y.n, pos: y.dp, pos2: y.dp2, age: y.age, str: Math.round(y.str), tal: y.tal, talLo: e.scout ? y.tal : Math.max(1, y.tal - 1), talHi: e.scout ? y.tal : Math.min(5, y.tal + 1), pot: potVis(S) ? Math.round(y.pot) : null, skx: skInfo(y) }; }),

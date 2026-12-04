@@ -1607,6 +1607,7 @@ var MGR = (function () {
       else if (amount < 0 && key === 'Gehälter') amount = Math.round(amount * (1 - skv(S, 'sal')));
       else if (amount < 0 && key === 'Ablösezahlungen') { if (skv(S, 'tfM') && S.tfMs !== S.season) { S.tfMs = S.season; msg(S, 'transfer', '🎩 Transfercoup: Diesmal keine Ablöse – ' + euro(-amount) + ' gespart!'); return; } amount = Math.round(amount * (1 - skv(S, 'fee'))); }
     }
+    if (amount > 0 && !/Transfer|Ablöse|Leih|Umbuch|Start|Kredit|Darlehen|Einlage|Rück/.test(key) && balAdj(S, 'cash')) amount = Math.round(amount * (1 + balAdj(S, 'cash') / 100));
     if (TBKEYS[key]) return bookPot(S, key, amount, 'tb');
     if (amount < 0) return bookPot(S, key, amount, 'cash');
     finRec(S, key, amount);
@@ -2103,7 +2104,9 @@ var MGR = (function () {
   function adCost(S) { var wk = addDays(S.date, -((dow(S.date) + 6) % 7)); var sd = (parseInt(wk.replace(/-/g, ''), 10) * 7919) % 233280; return 25 + Math.round(sd / 233280 * 225); } // Werbung: 25–250 € pro Woche
   function flyCost(S) { var wk = addDays(S.date, -((dow(S.date) + 6) % 7)); var sd = (parseInt(wk.replace(/-/g, ''), 10) * 4271) % 233280; return 10 + Math.round(sd / 233280 * 90); } // Flyer: 10–100 €
   function followStart(S) { var lo = 253 + Math.max(0, 11 - S.lvl) / 10 * 3650; return Math.round(Math.min(4315, lo + rnd(0, 415))); }
-  function followAdd(S, n) { if (n > 0) n *= 0.7 * (1 + skv(S, 'fol')); /* Balancing: Follower-Zuwachs −30 % */ if (S.hollyStar && n > 0) n = n * (1 + S.hollyStar.eff * 1.5); if ((S.mlvl || 1) >= 26 && n > 0) n *= 1.1; n = Math.round(n); S.follow = Math.max(0, (S.follow || 0) + n); S.fwGain = (S.fwGain || 0) + n; }
+  // Balancing-Stellschrauben je Liga aus dem Admin (game_config „balLever“): Prozent −50 … +50
+  function balAdj(S, cat) { var L = ((CFGNOW || {}).balLever || {})[cat] || {}, v = +L[S && S.lvl]; return isNaN(v) ? 0 : clamp(v, -50, 50); }
+  function followAdd(S, n) { if (n > 0) n *= 0.7 * (1 + skv(S, 'fol')) * (1 + balAdj(S, 'fol') / 100); /* Balancing: Follower-Zuwachs −30 % */ if (S.hollyStar && n > 0) n = n * (1 + S.hollyStar.eff * 1.5); if ((S.mlvl || 1) >= 26 && n > 0) n *= 1.1; n = Math.round(n); S.follow = Math.max(0, (S.follow || 0) + n); S.fwGain = (S.fwGain || 0) + n; }
   var FMS = [[1000, 'Die ersten 1.000 Follower – lokale Firmen werden neugierig', 0.02], [5000, 'Im Ländchen kennt man euch online – kleine Sponsoren melden sich', 0.04], [10000, 'Sponsoren werden auf euch aufmerksam', 0.06], [25000, 'Die Region schaut zu – regionale Firmen fragen an', 0.09], [50000, 'Überregionale Sponsoren klopfen an', 0.12], [75000, 'Eure Clips gehen durch die Decke – Agenturen melden sich', 0.16], [100000, 'Große Firmen wollen mit euch werben – ab jetzt bringen eure Posts Geld', 0.2], [250000, 'Deutschlandweite Marken interessieren sich für euch', 0.3], [500000, 'Ihr seid ein Social-Media-Phänomen – Top-Marken stehen Schlange', 0.45], [750000, 'Dreiviertel-Million – internationale Agenturen werden aufmerksam', 0.55], [1000000, 'EINE MILLION Follower! Ihr seid eine internationale Marke', 0.7], [2500000, '2,5 Millionen – ihr spielt in der Liga der Profivereine', 0.9], [5000000, '5 Millionen – weltweite Konzerne wollen euch', 1.1], [10000000, '10 Millionen Follower – ein globales Phänomen', 1.4]];
   function followF(S) { var n = S.fMs2 || 0, f = S.follow || 0; return 1 + n * 0.035 + (f >= 250000 && n >= 8 ? 0.15 : 0) + (f >= 1000000 && n >= 11 ? 0.25 : 0); }
   function followMs(S, D) {
@@ -2182,7 +2185,7 @@ var MGR = (function () {
     var xi = currentXI(S); var ms = teamStr(S, D, o.home === true); var os = oppS(o.opp) + gauss() * 1.2 + (o.home === false ? 1.0 : 0) - clamp(((o.opp.l || S.lvl) - S.lvl) * 1.6, -8, 8);
     os -= svwEdge(S, ms, os, o);
     var st = FSTYLE[S.lineup.form] || [1, 1]; var e = eff(S, D);
-    if (o.comp !== 'test' && R() < 0.04) os -= 1.5; var dd = clamp(ms - os, -20, 20); var lf = 1.2 * Math.exp(0.075 * dd) * st[0], la = 1.2 * Math.exp(-0.075 * dd) * st[1]; SCREF = os; var sbF = starBoost(xi, os); lf *= 1 + sbF.a; la *= 1 - sbF.d; var duF = duoFx(S); lf *= 1 + 0.08 * duF.a; la *= 1 - 0.08 * duF.d;
+    if (o.comp !== 'test' && R() < 0.04) os -= 1.5; var dd = clamp(ms - os + balAdj(S, 'win') / 5, -20, 20); var lf = 1.2 * Math.exp(0.075 * dd) * st[0], la = 1.2 * Math.exp(-0.075 * dd) * st[1]; SCREF = os; var sbF = starBoost(xi, os); lf *= 1 + sbF.a; la *= 1 - sbF.d; var duF = duoFx(S); lf *= 1 + 0.08 * duF.a; la *= 1 - 0.08 * duF.d;
     if (o.home === true) { lf *= 1.05; la *= 0.95; } else if (o.home === false) { lf *= 0.95; la *= 1.05; }
     lf *= 1 + bon(S, 'att') + (o.home === false ? bon(S, 'attAway') : 0); lf += bon(S, 'late') + bon(S, 'early'); la *= Math.max(0.6, 1 - bon(S, 'def') - bon(S, 'gk') - bon(S, 'defLate') * 0.15 - (o.home === true ? bon(S, 'defHome') : 0));
     var gf = poisson(lf), ga = poisson(la); if (gf - ga > 3) gf = ga + 3 + Math.floor((gf - ga - 3) / 2); if (ga - gf > 3) ga = gf + 3 + Math.floor((ga - gf - 3) / 2); var on = xi.filter(Boolean);
@@ -2403,7 +2406,7 @@ var MGR = (function () {
     var on = liveOn(S); var ms = liveStr(S, D); var os = L.os;
     var st = FSTYLE[S.lineup.form] || [1, 1]; var hf = L.home === true ? 1.05 : L.home === false ? 0.95 : 1;
     var men = on.filter(Boolean).length, slF = FORMS[S.lineup.form], gapF = 1, gapA = 1; on.forEach(function (p, i) { if (p) return; var g = slF[i] === 'TW' ? 'TW' : GRP[slF[i]]; gapF *= { TW: 0.96, AB: 0.95, MF: 0.88, ST: 0.8 }[g] || 0.9; gapA *= { TW: 1.6, AB: 1.22, MF: 1.1, ST: 1.03 }[g] || 1.1; }); var redF = 1 / Math.pow(0.88, L.oppRed || 0);
-    var dd = clamp(ms - os, -20, 20); var lf = 1.2 * Math.exp(0.075 * dd) * st[0] * hf * redF * gapF / 90, la = 1.2 * Math.exp(-0.075 * dd) * st[1] * (2 - hf) / redF * gapA / 90; SCREF = os; var sbL = starBoost(on, os); lf *= 1 + sbL.a; la *= 1 - sbL.d; var duL = duoFx(S); lf *= 1 + 0.08 * duL.a; la *= 1 - 0.08 * duL.d;
+    var dd = clamp(ms - os + balAdj(S, 'win') / 5, -20, 20); var lf = 1.2 * Math.exp(0.075 * dd) * st[0] * hf * redF * gapF / 90, la = 1.2 * Math.exp(-0.075 * dd) * st[1] * (2 - hf) / redF * gapA / 90; SCREF = os; var sbL = starBoost(on, os); lf *= 1 + sbL.a; la *= 1 - sbL.d; var duL = duoFx(S); lf *= 1 + 0.08 * duL.a; la *= 1 - 0.08 * duL.d;
     if (L.gf - L.ga >= 3) { lf *= 0.55; la *= 1.15; } else if (L.ga - L.gf >= 3) { la *= 0.55; lf *= 1.15; }
     lf *= 1 + bon(S, 'att') + (L.home === false ? bon(S, 'attAway') : 0); la *= Math.max(0.6, 1 - bon(S, 'def') - bon(S, 'gk') - (L.home === true ? bon(S, 'defHome') : 0) - (L.min >= 80 ? bon(S, 'defLate') : 0)); if (L.min >= 88 && L.half === 2) lf += bon(S, 'late') / 3; if (L.min <= 10 && L.half === 1) lf += bon(S, 'early') / 10;
     var tw = on.filter(function (p) { return p && p.dp === 'TW'; })[0] || null;
@@ -4203,7 +4206,7 @@ var MGR = (function () {
   function isTrainDay(S, D, d) { return S.lvl >= 7 && (dow(d) === 2 || dow(d) === 4) && !(S.camp && d >= S.camp.from && d <= S.camp.to) && !svwGames(S, D).some(function (g) { return g.d === d; }); }
   function doTraining(S, D, t, focus, score, mult) {
     var T = TRAIN[t]; if (!T) err('Unbekanntes Training.'); var e = eff(S, D);
-    var pos = T[1]; var out = []; var man = score != null; var good = (man ? 0.3 + score * 0.65 : 0.56) + (e.dev || 0) / 300 + (S.train.int === 'hart' ? -0.04 : 0) + (S.mevTr && S.mevTr >= S.date ? -0.06 : 0); // Rasenschaden (Mini-Event) nicht repariert
+    var pos = T[1]; var out = []; var man = score != null; var good = (man ? 0.3 + score * 0.65 : 0.56) + (e.dev || 0) / 300 + (S.train.int === 'hart' ? -0.04 : 0) + (S.mevTr && S.mevTr >= S.date ? -0.06 : 0) + balAdj(S, 'sq') / 500; // Rasenschaden (Mini-Event) nicht repariert
     var ps = S.players.filter(function (p) { return !p.inj && !(p.loan && p.loan.to); });
     ps.forEach(function (p) {
       // Nur wer betroffen ist, trainiert mit (z. B. Torwarttraining nur für Torhüter) – die anderen erholen sich leicht

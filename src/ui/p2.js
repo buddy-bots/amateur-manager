@@ -108,7 +108,7 @@ function introSet(k) {
   } else if (b.classList.contains('intro')) {
     b.classList.remove('intro'); b.classList.add('build'); if (bg) bg.classList.add('out'); var ib2 = $('#introback'); if (ib2) ib2.remove();
     setTimeout(function () { b.classList.remove('build'); var x = $('#introbg'); if (x) x.remove(); if (V && V.daily && V.daily.open) afterUpdate(); }, 2600);
-  }
+  } else if (bg && !b.classList.contains('intro')) bg.remove(); // Reste vom Titelbild dürfen nie Klicks abfangen (Handy-Menüs)
 }
 function mailJump() {
   if (ST.tab !== 'home') go('home');

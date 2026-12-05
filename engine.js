@@ -363,6 +363,8 @@ var MGR = (function () {
   }
   function ensureDp(p) { if (!p.dp || !GRP[p.dp]) setDp(p); return p; }
   function migrate(S) {
+    // alte Spielstände: bisherige Spiele anteilig auf die gespielten Ligen verteilen (Saisons aus S.hist + laufende Saison)
+    if (S.mcnt && !S.mcl) { var M0 = S.mcnt, gl = {}, tot = 0; (S.hist || []).forEach(function (h) { var n = S.world && S.world.lv[h.lvl] ? S.world.lv[h.lvl].length * 2 - 2 : 30; gl[h.lvl] = (gl[h.lvl] || 0) + n; tot += n; }); var cur = Math.max(0, (M0.game || 0) - tot); gl[S.lvl] = (gl[S.lvl] || 0) + cur; tot += cur; S.mcl = {}; Object.keys(gl).forEach(function (l) { var f = tot ? gl[l] / tot : 0, o = S.mcl[l] = {}; Object.keys(MCLK).forEach(function (k) { o[k] = Math.round((M0[k] || 0) * f); }); }); S.mclEst = 1; }
     if (S.players && !S.dupFix2) { S.dupFix2 = true; var seen = {}; S.players.slice().sort(function (a, b) { return (b.gp || 0) - (a.gp || 0); }).forEach(function (p) { if (p.self) return; var k = p.n + '|' + (p.str0 != null ? p.str0.toFixed(3) : '') + '|' + p.age; if (seen[k] && p.str0 != null) { S.players = S.players.filter(function (q) { return q !== p; }); if (S.lineup) { S.lineup.xi = (S.lineup.xi || []).map(function (x) { return x === p.id ? seen[k] : x; }); S.lineup.bench = (S.lineup.bench || []).filter(function (x) { return x !== p.id; }); } if (S.train && S.train.fp) S.train.fp = S.train.fp.filter(function (x) { return x !== p.id; }); } else seen[k] = p.id; }); if (S.lineup && S.lineup.xi) { var used = {}; S.lineup.xi = S.lineup.xi.map(function (x) { if (x != null && used[x]) return null; used[x] = 1; return x; }); } }
     if (S.world && !S.firstOk) { var rm1 = function (t) { t.n = String(t.n).replace(/\s+(1|I)$/, ''); }; Object.keys(S.world.lv).forEach(function (l) { S.world.lv[l].forEach(rm1); }); Object.keys(S.world.pool).forEach(function (l) { S.world.pool[l].forEach(rm1); }); S.firstOk = true; }
     if (S.world && !S.romanOk) { var rm = function (t) { t.n = String(t.n).replace(/\s+2$/, ' II').replace(/\s+3$/, ' III'); }; Object.keys(S.world.lv).forEach(function (l) { S.world.lv[l].forEach(rm); }); Object.keys(S.world.pool).forEach(function (l) { S.world.pool[l].forEach(rm); }); S.romanOk = true; }
@@ -1978,7 +1980,9 @@ var MGR = (function () {
   // ---------------------------------------------------------------- Missionen
   // Zähler S.mc wachsen mit allem, was im Spiel passiert. Tagesmissionen (ab Level 3) messen den Zuwachs seit Tagesbeginn,
   // Karriere-Missionen (ab Level 5) den Gesamtstand.
-  function mcAdd(S, k, n) { S.mcnt = S.mcnt || {}; S.mcnt[k] = (S.mcnt[k] || 0) + (n == null ? 1 : n); }
+  // mcl: Spielzähler je Liga (für das Balancing je Liga)
+  var MCLK = { game: 1, win: 1, draw: 1, goal: 1, ga: 1 };
+  function mcAdd(S, k, n) { n = n == null ? 1 : n; S.mcnt = S.mcnt || {}; S.mcnt[k] = (S.mcnt[k] || 0) + n; if (MCLK[k]) { S.mcl = S.mcl || {}; var o = S.mcl[S.lvl] = S.mcl[S.lvl] || {}; o[k] = (o[k] || 0) + n; } }
   var ACT_MC = { training: 'train', teamTrain: 'train', trainDay: 'train', indTrain: 'indiv', test: 'test', liveSub: 'sub', talk: 'talk', like: 'social', reply: 'social', trPost: 'post', socialAct: 'post', socialAd: 'post', flyer: 'post', stream: 'post',
     fanAct: 'fan', spAccept: 'spons', kitAccept: 'spons', psAccept: 'spons', press: 'press', liveStart: 'live', liveAuto: 'inst', instantMatch: 'inst', decide: 'event', buy: 'offer', extend: 'extend', scoutAdd: 'youth', promote: 'youth', ycSign: 'youth', donate: 'donate', upgrade: 'build', build: 'build' };
   // [Zähler, Text für 1, Text für n, Ziele]

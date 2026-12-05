@@ -35,3 +35,5 @@ jobs:
         # damit CORS-Vorabanfragen (OPTIONS) durchgehen.
         # CLI über npm statt setup-cli: setup-cli fragt GitHub nach der neuesten Version und scheitert dabei oft am Rate-Limit.
         run: npx --yes supabase@latest functions deploy game --project-ref "$PROJECT_REF" --no-verify-jwt --yes
+      - name: Funktion "admin-suggest" deployen
+        run: npx --yes supabase@latest functions deploy admin-suggest --project-ref "$PROJECT_REF" --no-verify-jwt --yes

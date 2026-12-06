@@ -618,7 +618,16 @@ function balDef(k, lv) { var R = balRefs(), r = R[k][lv];
   if (k === 'win') return [50, 60]; if (k === 'cash') return [Math.round(r * 0.75), Math.round(r * 1.5)]; if (k === 'fol') return [Math.round(r * 0.75), Math.round(r * 1.35)];
   if (k === 'sq') return [Math.round((r - 2) * 10) / 10, Math.round((r + 4) * 10) / 10]; return [Math.round((r - 0.2) * 100) / 100, Math.round((r + 0.3) * 100) / 100]; }
 function balBand(k, lv) { return balDef(k, lv); }
-function balVal(k, lv) { var v = BALD[k].v[lv]; if (v != null) return { v: v, real: 1 }; var sm = simV(k, lv); return sm != null ? { v: sm, real: 0, sim: 1 } : { v: balRefs()[k][lv], real: 0 }; }
+// Echte Spieler + Simulation zusammen: der echte Wert wird mit der Simulation auf die aktuelle Stellschraube umgerechnet
+// (gleicher Abstand echt↔Simulation wie bei der Stellschraube, mit der echt gespielt wurde) und nach Spielzahl gewichtet:
+// wenige echte Spiele → Simulation zählt mehr, viele echte Spiele → echte Daten zählen mehr.
+var BALN0 = 100;
+function balRef(k, lv) { var r = simR(lv); if (!r) return null; if (r.ref && r.ref[k]) return r.ref[k]; var sL = +(((CF.balLever || {})[k] || {})[lv] || 0); return (r.lev ? +(r.lev[k] || 0) : sL) === sL ? { L: sL, v: simV(k, lv) } : null; }
+function balMix(k, rv, s, ref) { return ref == null || ref.v == null ? rv : k === 'win' ? SGM(LGT(rv) + LGT(s) - LGT(ref.v)) : rv * s / (ref.v || 1); }
+function balVal(k, lv) { var v = BALD[k].v[lv];
+  if (v != null) { var sm0 = simV(k, lv), g0 = BALD[k].g[lv] || {}, n0 = +g0.games || +g0.n || 0; if (sm0 == null) return { v: v, real: 1, rv: v };
+    var w = n0 / (n0 + BALN0); return { v: w * balMix(k, v, sm0, balRef(k, lv)) + (1 - w) * sm0, real: 1, mix: 1, rv: v, w: w }; }
+  var sm = simV(k, lv); return sm != null ? { v: sm, real: 0, sim: 1 } : { v: balRefs()[k][lv], real: 0 }; }
 function balMax(k, lv) { if (k === 'win' || k === 'sq') return 100; if (k === 'tal') return 5; var b = balBand(k, lv), x = balVal(k, lv).v || 0; return Math.max(b[1], x, balRefs()[k][lv] || 0) * 1.3 || 1; }
 function balIn(k, lv) { var o = balVal(k, lv), b = balBand(k, lv); return o.real && o.v >= b[0] && o.v <= b[1]; }
 function balCol(k, lv) { var o = balVal(k, lv); return o.sim ? '#ffa94d' : !o.real ? '#ff8a7a' : balIn(k, lv) ? '#8fc852' : '#f0c24b'; }
@@ -638,7 +647,7 @@ function balInv(k, v, t) { return k === 'win' ? 40 * (LGT(t) - LGT(v)) : (t / v 
 var BAIM = {};
 // Grundwert ohne Stellschraube: der angezeigte Wert wurde MIT einer Stellschraube gemessen (echte Daten: gespeicherte, Simulation: die beim Lauf benutzte)
 function balBase(k, v, L) { return k === 'win' ? SGM(LGT(v) - L / 40) : v / (1 + L / 100); }
-function balUsed(k, lv) { var o = balVal(k, lv); return o.sim ? ((BSIM[lv] || {}).lev ? +(BSIM[lv].lev[k] || 0) : +(((CF.balLever || {})[k] || {})[lv] || 0)) : o.real ? +(((CF.balLever || {})[k] || {})[lv] || 0) : 0; }
+function balUsed(k, lv) { var o = balVal(k, lv); return o.sim || o.mix ? ((BSIM[lv] || {}).lev ? +(BSIM[lv].lev[k] || 0) : +(((CF.balLever || {})[k] || {})[lv] || 0)) : o.real ? +(((CF.balLever || {})[k] || {})[lv] || 0) : 0; }
 function balBaseOf(k, lv) { var v = balVal(k, lv).v; return v == null ? null : balBase(k, v, balUsed(k, lv)); }
 function balCur(k, lv) { var b = balBaseOf(k, lv), L = +((BALL[k] || {})[lv] || 0), a = (BAIM[k] || {})[lv]; if (b == null) return null; return L && a != null ? a : balFwd(k, b, L); }
 function balIcons(k, lv) { if (!BALCAT[k][1]) return '<span class="bico off" title="Nur Anzeige – für Talente gibt es keine Stellschraube">' + BICO.gear + '</span><span class="bico off" title="Nur Anzeige">' + BICO.trend + '</span>';
@@ -651,7 +660,7 @@ function balIcons(k, lv) { if (!BALCAT[k][1]) return '<span class="bico off" tit
 function balS(k, v) { var de = function (x, d) { return (+x).toLocaleString('de-DE', { maximumFractionDigits: d }); }; if (k === 'win') return de(v, 0) + ' %'; if (k === 'tal') return de(v, 2); if (k === 'sq') return de(v, 1);
   var u = k === 'cash' ? ' €' : ''; return v >= 1e6 ? de(v / 1e6, 1) + ' Mio' + u : v >= 1e4 ? de(v / 1e3, 0) + ' Tsd' + u : de(v, 0) + u; }
 function balRow(k, lv) { var f = BALF[k], o = balVal(k, lv), v = o.v, b = balBand(k, lv), mx = balMax(k, lv), P = function (x) { return Math.max(0, Math.min(100, x / mx * 100)); }, c = balCur(k, lv), L = +((BALL[k] || {})[lv] || 0), g = BALD[k].g[lv], col = balCol(k, lv);
-  var cnt = o.real ? (g && g.games ? g.games + ' Spiele' : (g ? g.n : 0) + ' Spielstand') : o.sim ? 'sim. ' + simN(lv) + ' Saisons' : 'Vorgabe', sv = simV(k, lv);
+  var cnt = o.real ? (g && g.games ? g.games + ' Spiele' : (g ? g.n : 0) + ' Spielstand') + (o.mix ? ' echt ' + f(o.rv) + ' + Sim.' : '') : o.sim ? 'sim. ' + simN(lv) + ' Saisons' : 'Vorgabe', sv = simV(k, lv);
   return '<div class="br" id="br-' + k + '-' + lv + '"><span class="bn">' + esc(LVN[lv]) + '<small style="color:' + (o.real ? '#c9b25c' : o.sim ? '#e0a060' : '#c98a80') + '">(' + cnt + ')</small></span><div class="bt" data-k="' + k + '" data-lv="' + lv + '"><span class="bb" style="left:' + P(b[0]) + '%;width:' + (P(b[1]) - P(b[0])) + '%" title="Zielbereich ' + f(b[0]) + ' – ' + f(b[1]) + ' (vom Spiel vorgegeben)"></span>' +
     (v == null ? '' : '<span class="bf" style="width:' + P(v) + '%;background:' + col + '"></span>' + (false && o.real && sv != null ? '<span class="bsm" style="left:' + P(sv) + '%" title="Simulation: ' + f(sv) + '"></span>' : '') + (BALCAT[k][1] ? '<span class="bc' + (L ? ' set' : '') + '" data-h="c" style="left:' + P(c) + '%" title="Cursor: gewünschter Wert – dorthin ziehen, wo der Wert hin soll"><b>' + (L ? 'Ziel ' + f(c) + (CALR[k + '|' + lv] ? ' ⏳' : '') : '') + '</b></span>' : '')) + '</div>' +
     '<span class="bv" style="color:' + col + '">' + (v == null ? '–' : f(v)) + (k === 'tal' && o.real && g && g.tal5 != null ? '<small>5★: Ø ' + g.tal5 + '</small>' : '') + '<small>Ziel ' + balS(k, b[0]) + '–' + balS(k, b[1]) + '</small></span><span class="bi">' + balIcons(k, lv) + simBtn(lv) + '</span></div>'; }
@@ -679,14 +688,14 @@ function simNext() { if (SIMRUN || (!SIMQ.length && !CALQ.length)) return; var c
 // Haptik beim Ziehen (nur Android – iPhone-Browser erlauben keine Vibration)
 var HAPT = 0; function hap() { var n = Date.now(); if (n - HAPT < 25 || !navigator.vibrate) return; HAPT = n; navigator.vibrate(5); }
 var CALQ = [], CALR = {};
-function calStart(k, lv, t) { var o = balVal(k, lv), rl = o.real ? { v: o.v, L: +(((CF.balLever || {})[k] || {})[lv] || 0) } : null, L = rl ? rl.L : +((BALL[k] || {})[lv] || 0); CALQ = CALQ.filter(function (x) { return !(x.k === k && x.lv === lv); }); CALQ.push({ k: k, lv: lv, ut: t, rl: rl, L: L, pts: [] }); CALR[k + '|' + lv] = 1;
+function calStart(k, lv, t) { var o = balVal(k, lv), rf = o.mix ? balRef(k, lv) : null, g0 = BALD[k].g[lv] || {}, n0 = +g0.games || +g0.n || 0, rl = o.real ? { v: o.rv, w: n0 / (n0 + BALN0), L: rf ? rf.L : +(((CF.balLever || {})[k] || {})[lv] || 0) } : null, L = rl ? rl.L : +((BALL[k] || {})[lv] || 0); CALQ = CALQ.filter(function (x) { return !(x.k === k && x.lv === lv); }); CALQ.push({ k: k, lv: lv, ut: t, rl: rl, L: L, pts: [] }); CALR[k + '|' + lv] = 1;
   toast('Ziel ' + BALF[k](t) + ' für ' + LVN[lv] + ' wird per Simulation eingemessen (bis 1–2 Min.) …'); simUI(); simNext(); }
 function simAgg(r) { var S2 = (r.seasons || []).filter(function (x) { return x.games; }); if (!S2.length) return null; var av = function (f) { return S2.reduce(function (a, x) { return a + f(x); }, 0) / S2.length; }, G = S2.reduce(function (a, x) { return a + x.games; }, 0); return { win: S2.reduce(function (a, x) { return a + x.wins; }, 0) / G * 100, cash: av(function (x) { return x.cash; }), fol: av(function (x) { return x.fol; }), sq: av(function (x) { return x.sq; }), tal: av(function (x) { return x.tal; }) }; }
 function calDone(T, r) { var A = simAgg(r), m = A ? A[T.k] : null, k = T.k, lv = T.lv, t = T.ut, tol = k === 'win' ? 4 : Math.max(1, Math.abs(t) * 0.05), lmin = k === 'win' ? -300 : -90;
   if (m == null) { delete CALR[k + '|' + lv]; toast('Einmessen nicht möglich', true); return; }
   // Echtdaten-Liga: erster Lauf (mit der Stellschraube, mit der echt gespielt wurde) = Bezug s0. Jede Simulation wird in den
   // erwarteten echten Wert umgerechnet (gleicher Abstand wie echt↔Simulation), gesucht und verglichen wird in diesen Werten.
-  var s0 = T.rl ? (T.s0 != null ? T.s0 : m) : null, ex = function (x) { return !T.rl ? x : k === 'win' ? SGM(LGT(T.rl.v) + LGT(x) - LGT(s0)) : T.rl.v * x / (s0 || 1); }, me = ex(m);
+  var s0 = T.rl ? (T.s0 != null ? T.s0 : m) : null, ex = function (x) { return !T.rl ? x : k === 'win' ? SGM(LGT(T.rl.v) + LGT(x) - LGT(s0)) : T.rl.v * x / (s0 || 1); }, me = T.rl ? T.rl.w * ex(m) + (1 - T.rl.w) * m : m;
   var pts = T.pts.concat([[T.L, me, r]]), best = pts.reduce(function (a, x) { return Math.abs(x[1] - t) < Math.abs(a[1] - t) ? x : a; });
   if (Math.abs(best[1] - t) > tol && pts.length < 12) {
     // Klammer: lo = größtes L unter dem Ziel, hi = kleinstes L über dem Ziel
@@ -696,11 +705,11 @@ function calDone(T, r) { var A = simAgg(r), m = A ? A[T.k] : null, k = T.k, lv =
     if (nl != null && !pts.some(function (x) { return x[0] === nl; })) { CALQ.unshift({ k: k, lv: lv, ut: t, rl: T.rl, s0: s0, L: nl, pts: pts }); return; } }
   delete CALR[k + '|' + lv]; BALL[k] = BALL[k] || {}; BAIM[k] = BAIM[k] || {}; var L = best[0];
   if (L) { BALL[k][lv] = L; BAIM[k][lv] = best[1]; } else { delete BALL[k][lv]; delete BAIM[k][lv]; }
-  var rb = best[2]; rb.lev = {}; BALK.forEach(function (q) { var v = +((BALL[q] || {})[lv] || 0); if (v) rb.lev[q] = v; }); simStore(lv, rb);
+  var rb = best[2]; if (T.rl) { rb.ref = JSON.parse(JSON.stringify((BSIM[lv] || {}).ref || {})); rb.ref[k] = { L: T.rl.L, v: s0 }; } rb.lev = {}; BALK.forEach(function (q) { var v = +((BALL[q] || {})[lv] || 0); if (v) rb.lev[q] = v; }); simStore(lv, rb);
   var sv = $('#bc-' + k + ' .balsv'); if (sv) sv.style.display = 'flex'; var ok = Math.abs(best[1] - t) <= tol;
   toast((ok ? '✓ ' : '≈ ') + LVN[lv] + (T.rl ? ': bei echten Spielern erwartet ' + BALF[k](best[1]) + ' (bisher ' + BALF[k](T.rl.v) + ', Ziel ' + BALF[k](t) + ',' : ': Simulation ergibt jetzt ' + BALF[k](best[1]) + ' (Ziel ' + BALF[k](t) + ',') + ' Stellschraube ' + (L > 0 ? '+' : '') + L + ' %)' + (ok ? '' : ' – näher geht es nicht') + ' – bitte speichern'); }
 function simStore(lv, r) { var S2 = (r.seasons || []).filter(function (x) { return x.games; }); if (!S2.length) return; var av = function (f) { return S2.reduce(function (a, x) { return a + f(x); }, 0) / S2.length; }, G = S2.reduce(function (a, x) { return a + x.games; }, 0);
-  var levU = r.lev || (function () { var o = {}; BALK.forEach(function (k) { var L = +((BALL[k] || {})[lv] || 0); if (L) o[k] = L; }); return o; })(); BSIM[lv] = { at: new Date().toISOString(), lev: levU, seasons: S2.length, win: S2.reduce(function (a, x) { return a + x.wins; }, 0) / G * 100, gf: S2.reduce(function (a, x) { return a + x.gf; }, 0) / G, ga: S2.reduce(function (a, x) { return a + x.ga; }, 0) / G, cash: av(function (x) { return x.cash; }), fol: av(function (x) { return x.fol; }), sq: av(function (x) { return x.sq; }), tal: av(function (x) { return x.tal; }), tal5: av(function (x) { return x.tal5; }), mw: av(function (x) { return x.mw; }), inj: av(function (x) { return x.inj; }), fired: (r.fired || []).length, start: r.start || 'game', first: S2[0], last: S2[S2.length - 1] };
+  var levU = r.lev || (function () { var o = {}; BALK.forEach(function (k) { var L = +((BALL[k] || {})[lv] || 0); if (L) o[k] = L; }); return o; })(); BSIM[lv] = { at: new Date().toISOString(), lev: levU, ref: r.ref || (BSIM[lv] || {}).ref, seasons: S2.length, win: S2.reduce(function (a, x) { return a + x.wins; }, 0) / G * 100, gf: S2.reduce(function (a, x) { return a + x.gf; }, 0) / G, ga: S2.reduce(function (a, x) { return a + x.ga; }, 0) / G, cash: av(function (x) { return x.cash; }), fol: av(function (x) { return x.fol; }), sq: av(function (x) { return x.sq; }), tal: av(function (x) { return x.tal; }), tal5: av(function (x) { return x.tal5; }), mw: av(function (x) { return x.mw; }), inj: av(function (x) { return x.inj; }), fired: (r.fired || []).length, start: r.start || 'game', first: S2[0], last: S2[S2.length - 1] };
   BALK.forEach(function (k) { var row = $('#br-' + k + '-' + lv); if (row) { var t = document.createElement('div'); t.innerHTML = balRow(k, lv); row.replaceWith(t.firstChild); var st = $('#bs-' + k); if (st) st.innerHTML = balStat(k); } });
   document.querySelectorAll('.swc').forEach(function (c) { if (['opp', 'mw', 'trf'].indexOf(c.dataset.id) >= 0) c.querySelector('.swb').innerHTML = SWR[c.dataset.id](); }); }
 // Ziehen im Balken: überall auf die Leiste tippen/ziehen setzt den Cursor (Stellschraube); während des Ziehens nur Cursor/Wert aktualisieren

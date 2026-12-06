@@ -268,7 +268,8 @@ async function svSupabase(key: string) {
   const out: any = { plan: '', runs: [], usage: [], warn: [] };
   if (org.status === 'fulfilled') out.plan = org.value.j?.plan ? String(org.value.j.plan).replace(/^./, (c: string) => c.toUpperCase()) : '';
   else out.warn.push('Plan: ' + why(org) + ' (Berechtigung „Organization: Read only“ fehlt)');
-  if (fns.status === 'fulfilled') out.runs = ['Datenbank, Login und Bilder-Speicher'].concat((fns.value.j || []).map((f: any) => 'Server-Funktion „' + f.slug + '“'));
+  const FN: Record<string, string> = { game: 'Spiel-Engine und Spielregeln (Server-Funktion „game“)', 'admin-suggest': 'Partner-Vorschläge im Admin (Server-Funktion „admin-suggest“)' };
+  if (fns.status === 'fulfilled') out.runs = ['Datenbank: Spielstände, Profile, Ligen, Chat', 'Login (E-Mail und Google)', 'Bilder-Speicher'].concat((fns.value.j || []).map((f: any) => FN[f.slug] || 'Server-Funktion „' + f.slug + '“'));
   else out.warn.push('Dienste: ' + why(fns) + ' (Berechtigung „Edge Functions: Read only“ fehlt)');
   if (use.status === 'fulfilled') {
     const j = use.value.j;
@@ -279,7 +280,8 @@ async function svSupabase(key: string) {
       out.usage.push([SB_NAMES[m] || m, bytes ? Math.round(used / GiB * 1000) / 1000 : used, free, bytes ? 'GB' : '']);
     });
     if (j?.billing_cycle_start || j?.cycle_start) out.cycle = j.billing_cycle_start || j.cycle_start;
-  } else out.warn.push('Nutzung: ' + why(use) + ' – Supabase gibt die Auslastung nur mit einem Classic-Schlüssel heraus, sonst bitte von Hand eintragen.');
+  } else if (!/unsupported access token/i.test(why(use))) out.warn.push('Nutzung: ' + why(use) + ' – bitte von Hand eintragen.');
+  // „Unsupported access token“: Supabase gibt die Auslastung mit diesem Schlüssel-Typ grundsätzlich nicht heraus → still die Werte von Hand zeigen
   return out;
 }
 async function svRailway(key: string) {

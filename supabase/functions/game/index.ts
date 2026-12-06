@@ -271,9 +271,26 @@ function berlinDay() {
   return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin' }).format(new Date());
 }
 
+// Spielstand-Zwischenspeicher je Server-Instanz: Bei jedem Zug wird nur die Version geprüft statt der ganze Spielstand (~160 KB) neu geladen (spart Egress).
+// Andere Geräte/Instanzen erhöhen die Version → Eintrag veraltet und wird neu geladen; persist() schützt zusätzlich über .eq('version').
+const SAVE_CACHE = new Map<string, { uid: string; version: number; json: string; engine_version: string; joker_date: string | null }>();
+function cachePut(saveId: string, uid: string, version: number, S: any, engine_version: string, joker_date: string | null) {
+  SAVE_CACHE.delete(saveId);
+  SAVE_CACHE.set(saveId, { uid, version, json: JSON.stringify(S), engine_version, joker_date });
+  while (SAVE_CACHE.size > 30) SAVE_CACHE.delete(SAVE_CACHE.keys().next().value!);
+}
 async function loadSave(userId: string, saveId: string) {
-  const { data, error } = await admin.from('saves').select('id, state, version, engine_version, joker_snap, joker_date').eq('id', saveId).eq('user_id', userId).single();
+  const c = SAVE_CACHE.get(saveId);
+  if (c && c.uid === userId) {
+    const { data: v } = await admin.from('saves').select('version').eq('id', saveId).eq('user_id', userId).maybeSingle();
+    if (!v) { SAVE_CACHE.delete(saveId); throw new HttpError(404, 'Spielstand nicht gefunden.'); }
+    // Kopie aus dem Text: Aktionen ändern den Spielstand direkt, der Zwischenspeicher bleibt so unberührt
+    if (v.version === c.version) return { id: saveId, state: JSON.parse(c.json), version: c.version, engine_version: c.engine_version, joker_date: c.joker_date };
+  }
+  // joker_snap wird nur beim Einsetzen des Jokers gebraucht (eigene Abfrage); joker_date ist immer zusammen mit ihm gesetzt
+  const { data, error } = await admin.from('saves').select('id, state, version, engine_version, joker_date').eq('id', saveId).eq('user_id', userId).single();
   if (error || !data) throw new HttpError(404, 'Spielstand nicht gefunden.');
+  cachePut(saveId, userId, data.version, data.state, data.engine_version, data.joker_date);
   return data;
 }
 
@@ -290,18 +307,20 @@ function meta(S: any) {
   return { club: v.club || null, league: v.liga || null, season: S.season || null };
 }
 
-async function persist(userId: string, saveId: string, S: any, version: number, extra: Record<string, unknown> = {}) {
+async function persist(userId: string, saveId: string, S: any, sv: any, extra: Record<string, unknown> = {}) {
+  const version = sv.version;
   const m = meta(S);
   const { data, error } = await admin.from('saves')
     .update({ state: S, version: version + 1, summary: MGR.summary(S, D) || {}, club_name: m.club, league_name: m.league, season: m.season, updated_at: new Date().toISOString(), ...extra })
     .eq('id', saveId).eq('user_id', userId).eq('version', version).select('version').single();
-  if (error || !data) throw new HttpError(409, 'Der Spielstand wurde inzwischen an anderer Stelle geändert. Bitte neu laden.');
+  if (error || !data) { SAVE_CACHE.delete(saveId); throw new HttpError(409, 'Der Spielstand wurde inzwischen an anderer Stelle geändert. Bitte neu laden.'); }
+  cachePut(saveId, userId, data.version, S, sv.engine_version, extra.joker_date !== undefined ? extra.joker_date as string | null : sv.joker_date);
   return { state: S, version: data.version };
 }
 
 // Joker verfügbar: Snapshot vom heutigen Spieltag, Spiel vorbei
 function jokerOk(S: any, sv: any) {
-  return !!(sv.joker_snap && sv.joker_date === S.date && !S.live && (S.jokers || 0) > 0);
+  return !!(sv.joker_date && sv.joker_date === S.date && !S.live && (S.jokers || 0) > 0);
 }
 
 // "Weiter"-Lauf: simuliert Tag für Tag bis zum nächsten Halt (wie früher im Browser)
@@ -370,6 +389,12 @@ function sanitize(action: string, params: any) {
 }
 
 async function handle(req: Request, userId: string, body: any) {
+  if (body && body.op === 'handoffState') {
+    // wird vom PC alle paar Sekunden gefragt → als Erstes und ohne weitere Abfragen beantworten
+    const { data: h } = await admin.from('handoffs').select('status, created_at').eq('code', String(body.code || '')).eq('user_id', userId).maybeSingle();
+    if (!h || Date.now() - Date.parse(h.created_at) > 15 * 60000) return { status: 'expired' };
+    return { status: h.status };
+  }
   try { await refreshMedia(); } catch (_e) { /* Bilder sind optional */ }
   try { await refreshCfg(body && body.op === 'cfgReload'); } catch (_e) { /* Vorgaben sind optional */ }
   const { data: profile } = await admin.from('profiles').select('id, display_name, xp, terms_accepted_at, patch_note_accepted_at, is_admin, bonus, created_at, access_at, access_until, birth_year').eq('id', userId).single();
@@ -428,11 +453,6 @@ async function handle(req: Request, userId: string, body: any) {
     if (error) throw new HttpError(500, 'Code konnte nicht erstellt werden.');
     return { ok: true, code };
   }
-  if (op === 'handoffState') {
-    const { data: h } = await admin.from('handoffs').select('status, created_at').eq('code', String(body.code || '')).eq('user_id', userId).maybeSingle();
-    if (!h || Date.now() - Date.parse(h.created_at) > 15 * 60000) return { status: 'expired' };
-    return { status: h.status };
-  }
   if (op === 'handoffApprove') {
     const { data: h } = await admin.from('handoffs').select('status, created_at').eq('code', String(body.code || '')).eq('user_id', userId).maybeSingle();
     if (!h || h.status !== 'scanned' || Date.now() - Date.parse(h.created_at) > 15 * 60000) throw new HttpError(400, 'Die Anfrage ist abgelaufen.');
@@ -479,6 +499,7 @@ async function handle(req: Request, userId: string, body: any) {
     return { saveId, version: sv.version, engineVersion: sv.engine_version, state: S, joker: jokerOk(S, sv) };
   }
   if (op === 'delete') {
+    SAVE_CACHE.delete(saveId);
     const { error } = await admin.from('saves').delete().eq('id', saveId).eq('user_id', userId);
     if (error) throw new HttpError(500, 'Löschen fehlgeschlagen.');
     return { ok: true };
@@ -518,7 +539,7 @@ async function handle(req: Request, userId: string, body: any) {
     if (!extra.joker_snap && sv.joker_date && sv.joker_date !== S.date) { extra.joker_snap = null; extra.joker_date = null; }
     await addXp(userId, profile, (S.xpGame || 0) - xpBefore);
     S.xp = Number(profile.xp) || 0;
-    const out = await persist(userId, saveId, S, sv.version, extra);
+    const out = await persist(userId, saveId, S, sv, extra);
     await flUpdate(userId, saveId, S);
     if (credit) { const b = { ...(profile.bonus || {}), cr: { j: 0, h: 0 } }; await admin.from('profiles').update({ bonus: b }).eq('id', userId); }
     const jk = extra.joker_snap === undefined && jokerOk(S, sv);
@@ -528,9 +549,11 @@ async function handle(req: Request, userId: string, body: any) {
     const sv = await loadSave(userId, saveId);
     const S = prepare(sv.state, profile);
     if (!jokerOk(S, sv)) throw new HttpError(422, 'Den Joker kannst du direkt nach einem Spiel einsetzen – bevor du weiterspielst.');
-    const S2 = prepare(JSON.parse(JSON.stringify(sv.joker_snap)), profile);
+    const { data: js } = await admin.from('saves').select('joker_snap').eq('id', saveId).eq('user_id', userId).single();
+    if (!js?.joker_snap) throw new HttpError(422, 'Den Joker kannst du direkt nach einem Spiel einsetzen – bevor du weiterspielst.');
+    const S2 = prepare(js.joker_snap, profile);
     S2.jokers = (S.jokers || 1) - 1; if (S.jok) S2.jok = S.jok;
-    const out = await persist(userId, saveId, S2, sv.version, { joker_snap: null, joker_date: null });
+    const out = await persist(userId, saveId, S2, sv, { joker_snap: null, joker_date: null });
     return { r: { info: '🃏 Joker eingesetzt – das Spiel kann neu beginnen!' }, ...out, joker: false };
   }
   if (op === 'q') {

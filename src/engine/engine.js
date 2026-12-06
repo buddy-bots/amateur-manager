@@ -1619,7 +1619,7 @@ var MGR = (function () {
     rwGive(S, { j: RW('saison').j, h: RW('saison').h, c: RW('saison').c + Math.floor(skv(S, 'coinS')) }, 'Saisonende'); if (result === 'Aufstieg' || me.rank === 1) rwGive(S, RW('aufstieg'), me.rank === 1 ? 'Meisterschaft' : 'Aufstieg'); else if (result === 'Klassenerhalt') rwGive(S, RW('erhalt'), 'Klassenerhalt');
     mgrSeasonEnd(S, D, result);
     var cupBest = S.cups.map(function (c) { return c.name + ': ' + (c.won ? 'Sieger' : RNAMES[Math.min(5, c.rn)]); }).join(' · ');
-    S.hist.push({ season: S.season, lvl: oldLvl, liga: L.name, rank: me.rank, pts: me.pts, tore: me.tf + ':' + me.ta, result: result, goal: GOALS[S.goal], goalOk: goalOk, cups: cupBest, cash: Math.round(S.cash + (S.tb || 0)) });
+    S.hist.push({ season: S.season, lvl: oldLvl, liga: L.name, rank: me.rank, pts: me.pts, tore: me.tf + ':' + me.ta, result: result, goal: GOALS[S.goal], goalOk: goalOk, cups: cupBest, cash: Math.round(S.cash + (S.tb || 0)), fol: S.follow || 0 }); /* fol: für das Balancing je Liga */
     S.lastRank = me.rank;
     if (me.rank === 1 && L.prize > 0) book(S, 'Meisterprämie', L.prize);
     var ppv = platzPr(D, oldLvl, me.rank); if (ppv > 0) { book(S, 'Platzierungsprämie Verband', ppv); infoMail(S, 'Verband', 'Platzierungsprämie', 'Für Platz ' + me.rank + ' in der ' + L.name + ' überweist der Verband eine Prämie von ' + euro(ppv) + '.', 'info'); }

@@ -407,7 +407,7 @@ var MGR = (function () {
     var b = old ? 25 * Math.exp(0.155 * p.str) : 25 * Math.exp(0.155 * Math.min(p.str, 35)) * Math.exp(0.115 * Math.max(0, p.str - 35));
     var a = p.age <= 21 ? 1.35 : p.age <= 25 ? 1.2 : p.age <= 29 ? 1 : p.age <= 31 ? 0.7 : p.age <= 33 ? 0.45 : 0.25;
     var t = p.age < 25 ? 1 + (p.tal - 1) * 0.12 : 1;
-    return nice(b * a * t);
+    return nice(b * a * t * (old ? 1 : BV('mw.f', 1)));
   }
   function salDemand0(p, l) { var v = mw(p, true); var s = l >= 5 ? v * 0.0066 + 10 : v * 0.012 + 200; return Math.max(0, nice(s)); }
   // Gehalt je Liga: Standard-Spanne (SALDEF) linear auf die Spanne aus den Vorgaben (SALR) umrechnen
@@ -889,8 +889,22 @@ var MGR = (function () {
     RWREG.forEach(function (r, i) { if (!r || r.off) return; var id = r.id || ('r' + i), key = null;
       if (r.when === 'woche' && wd === 1) key = d; else if (r.when === 'monat' && dd === 1) key = d.slice(0, 7); else if (r.when === 'saison' && d.slice(5) === '07-01') key = String(S.season); else if (r.when === 'datum' && r.date === d) key = d; else if (r.when === 'level' && (S.mlvl || 1) >= (+r.lvl || 1)) key = 'L';
       if (!key || S.rwGot[id] === key) return; S.rwGot[id] = key; var tx = rwGive(S, { j: +r.j || 0, h: +r.h || 0, c: +r.c || 0 }, r.n || 'Belohnung'); if (tx) infoMail(S, 'Amateur Manager', '🎁 ' + (r.n || 'Belohnung'), (r.txt || 'Eine kleine Belohnung für dich') + ': ' + tx + '.', 'info'); }); }
+  // Balancing-Stellwerte: game_config.bv = { key: Zahl } oder { key: { lvl: Zahl } }
+  function BV(k, d, l) { var B = (CFGNOW || {}).bv || {}, v = B[k]; if (v && typeof v === 'object') v = l != null ? v[l] : null; return v === '' || v == null || isNaN(+v) ? d : +v; }
+  var TABDEF = null;
+  function fxMerge(d, o) { var r = {}; Object.keys(d || {}).forEach(function (k) { r[k] = d[k]; }); Object.keys(o || {}).forEach(function (k) { var v = o[k]; if (v === '' || v == null || isNaN(+v)) return; if (+v === 0) delete r[k]; else r[k] = +v; }); return r; }
+  // Tabellen (Med. Abteilung, Fanaktionen, Scouting, Lehrgänge, Camps) aus game_config.tab überschreiben – Standard bleibt in TABDEF
+  function applyTab(D, C) { var J = function (x) { return JSON.parse(JSON.stringify(x)); }, nv = function (v, d) { return v === '' || v == null || isNaN(+v) ? d : +v; };
+    if (!TABDEF) TABDEF = { medit: J(MEDIT), fanact: J(FANACT), scoutt: J(SCOUTT), courses: J(COURSES), camps: J(D.camps || []) };
+    var T = C.tab || {};
+    Object.keys(TABDEF.medit).forEach(function (k) { var d = TABDEF.medit[k], o = (T.medit || {})[k] || {}; MEDIT[k][2] = d[2].map(function (v, i) { return nv((o.cost || [])[i], v); }); MEDIT[k][3] = d[3].map(function (v, i) { return nv((o.mon || [])[i], v); }); MEDIT[k][4] = fxMerge(d[4], o.fx); });
+    Object.keys(TABDEF.fanact).forEach(function (k) { var d = TABDEF.fanact[k], o = (T.fanact || {})[k] || {}; FANACT[k][2] = nv(o.cost, d[2]); FANACT[k][3] = nv(o.cd, d[3]); FANACT[k][4] = fxMerge(d[4], o.fx); });
+    TABDEF.scoutt.forEach(function (d, i) { var o = (T.scoutt || {})[d[0]] || {}; SCOUTT[i][2] = nv(o.cost, d[2]); SCOUTT[i][4] = fxMerge(d[4], o.fx); });
+    TABDEF.courses.forEach(function (d, i) { var o = (T.courses || {})[d[0]] || {}; COURSES[i][3] = nv(o.cost, d[3]); COURSES[i][4] = nv(o.days, d[4]); COURSES[i][7] = fxMerge(d[7], o.fx); });
+    (D.camps || []).forEach(function (c, i) { var d = TABDEF.camps[i]; if (!d) return; var o = (T.camps || {})[d.id] || {}; c.cost = nv(o.cost, d.cost); c.days = nv(o.days, d.days); c.e = nv(o.e, d.e); });
+  }
   function applyCfg(D, rows) {
-    cfgSnap(D); var C = {}; (rows || []).forEach(function (r) { if (r && r.key) C[r.key] = r.value; }); CFGNOW = C;
+    cfgSnap(D); var C = {}; (rows || []).forEach(function (r) { if (r && r.key) C[r.key] = r.value; }); CFGNOW = C; try { applyTab(D, C); } catch (eT) { }
     var nv = function (v, d) { return v === '' || v == null || isNaN(+v) ? d : +v; };
     Object.keys(CFGDEF.lv).forEach(function (l) { var o = (C.liga || {})[l] || {}; CFG_LV.forEach(function (k) { D.lv[l][k] = nv(o[k], CFGDEF.lv[l][k]); }); });
     var xp = Array.isArray(C.xp) && C.xp.length ? C.xp : CFGDEF.xp; XPLV.length = 0; xp.forEach(function (v, i) { XPLV.push(nv(v, CFGDEF.xp[i] || 0)); });
@@ -907,7 +921,7 @@ var MGR = (function () {
   // Alles, was die Vorgaben-Seite anzeigt: Standardwerte + aktuelle Werte
   function cfgInfo(D) {
     cfgSnap(D);
-    return { def: CFGDEF, now: CFGNOW, lv: Object.keys(D.lv).map(function (l) { var L = D.lv[l]; return { l: +l, name: L.name, short: L.short, size: L.size, up: L.up, down: L.down, budget: L.budget, zus: L.zus, ticket: L.ticket, spons: L.spons, tv: L.tv, lo: L.lo, hi: L.hi, licCap: L.licCap, licFlut: L.licFlut, licRasen: L.licRasen, prize: L.prize, sal: SALR[l] || SALDEF[l], salDef: SALDEF[l], cap: CAPR[l] || null, start: LIGA_LVL[l] || 0 }; }),
+    return { tab: { medit: MEDIT, fanact: FANACT, scoutt: SCOUTT, courses: COURSES, camps: D.camps || [] }, tabDef: TABDEF, def: CFGDEF, now: CFGNOW, lv: Object.keys(D.lv).map(function (l) { var L = D.lv[l]; return { l: +l, name: L.name, short: L.short, size: L.size, up: L.up, down: L.down, budget: L.budget, zus: L.zus, ticket: L.ticket, spons: L.spons, tv: L.tv, lo: L.lo, hi: L.hi, licCap: L.licCap, licFlut: L.licFlut, licRasen: L.licRasen, prize: L.prize, sal: SALR[l] || SALDEF[l], salDef: SALDEF[l], cap: CAPR[l] || null, start: LIGA_LVL[l] || 0 }; }),
       xp: XPLV.slice(), feat: FEATURES.map(function (f) { return { lvl: f[0], k: f[1], n: f[2], d: f[3] || '' }; }), items: D.itemList.map(function (it) { return { id: it.id, cat: it.cat, name: it.name, desc: it.desc, cost: it.cost, monthly: it.monthly, days: it.days, req: it.req, flvl: itemLvl(it), lic: LICI[it.id] || 0 }; }),
       courses: COURSES.map(function (c) { return { id: c[0], name: c[1], by: c[2], cost: c[3], days: c[4], fx: c[6] }; }), cups: Object.keys(CUPS).map(function (k) { return { k: k, name: CUPS[k].name, prize: CUPS[k].prize.slice() }; }),
       insta: INSTA, inj: INJL, injDef: INJ_DEF, rewards: { def: RWDEF, src: RWC, reg: RWREG }, platz: PLATZP || platzDef(D), platzDef: platzDef(D), dayev: Object.keys(DAYEV).map(function (k) { return { k: k, name: DAYEV[k][0], d: DAYEV[k][1], cost: DAYEV[k][2] }; }), rounds: RNAMES, mev: Object.keys(MEVDEF).map(function (k) { var d = MEVDEF[k]; return { k: k, n: d.n, ic: d.ic, maps: d.maps, cost: d.cost, fans: d.fans, follow: d.follow, fun: !!d.fun, months: d.months || null }; }), mevG: MEVG };
@@ -1177,7 +1191,7 @@ var MGR = (function () {
   /* ============================================================ Hauptsponsor */
   var SP_FIRMS = ['Autohaus Drachenfels', 'Bäckerei Ländchen', 'Elektro Berkum', 'Wachtberger Bau GmbH', 'Pflegedienst Siebengebirge', 'Dachdecker Meyer & Söhne', 'IT-Service Rheinblick', 'Getränke Kessel', 'Sanitär Adendorf', 'Brauhaus Villiprott', 'Steuerkanzlei Lenz', 'Fahrschule Pech', 'Gartenbau Grünland', 'Optik Klarsicht', 'Immobilien Rheinhöhe', 'Physio Vital Wachtberg', 'Landmetzgerei Fritzdorf', 'Solartechnik Sonnhang'];
   function spOffers(S, D, worse, keepFirm) {
-    var base = S.spBase || nice(D.lv[S.lvl].budget * 0.3); var mf = (1 + ((S.mlvl || 1) - 1) * 0.015) * followF(S); var used = {}; if (S.mainSp) used[S.mainSp.firm] = 1;
+    var base = S.spBase || nice(D.lv[S.lvl].budget * BV('sp.f', 0.3, S.lvl)); var mf = (1 + ((S.mlvl || 1) - 1) * BV('sp.ml', 0.015)) * followF(S); var used = {}; if (S.mainSp) used[S.mainSp.firm] = 1;
     var list = []; if (keepFirm) { var ka = nice(base * mf * rnd(0.9, 1.2)); list.push({ firm: keepFirm, amt: ka, yrs: rint(1, 3), renew: true, nego: 0, up: S.lvl > 1 ? nice(ka * rnd(0.2, 0.55)) : 0 }); used[keepFirm] = 1; }
     var want = 3;
     while (list.length < want) { var f = rxL(S, pick(SP_FIRMS)); if (used[f]) continue; used[f] = 1; var fa = nice(base * mf * rnd(0.82, 1.15) * (worse ? rnd(0.85, 0.97) : 1)); list.push({ firm: f, amt: fa, yrs: rint(1, 3), nego: 0, up: S.lvl > 1 ? nice(fa * rnd(0.2, 0.6)) : 0 }); }
@@ -1258,7 +1272,7 @@ var MGR = (function () {
   }
   function kitOffers(S, D, kind, worse) {
     var B = kind === 'ball' ? BALL_BRANDS : KIT_BRANDS, keys = Object.keys(B).slice(); var cur = S[kind];
-    var base = nice(D.lv[S.lvl].budget * (kind === 'ball' ? 0.035 : 0.1)) * (1 + ((S.mlvl || 1) - 1) * 0.015) * followF(S); var list = [];
+    var base = nice(D.lv[S.lvl].budget * (kind === 'ball' ? BV('ball.f', 0.035, S.lvl) : BV('kit.f', 0.1, S.lvl))) * (1 + ((S.mlvl || 1) - 1) * BV('kit.ml', 0.015)) * followF(S); var list = [];
     var want = 3;
     while (list.length < want && keys.length) { var k = keys.splice(Math.floor(R() * keys.length), 1)[0]; if (cur && cur.brand === k && !worse) continue; list.push({ brand: k, name: B[k], amt: nice(base * rnd(0.8, 1.2) * (worse ? rnd(0.85, 0.97) : 1)), yrs: rint(1, 3), nego: 0 }); }
     S[kind + 'Offers'] = list; S[kind + 'Need'] = kind === 'kit';
@@ -1285,7 +1299,7 @@ var MGR = (function () {
     Object.keys(S.yt).forEach(function (k) { ((S.yt[k] || {}).sq || []).forEach(fix); }); (S.youth || []).forEach(fix); }
   function newYouth(S, D, bonus) {
     var e = eff(S, D); var lv = D.lv[Math.min(D.maxLvl, S.lvl + 1)];
-    var ref = ytRef(S, D, e); var cool = R() < 0.28 + (e.youthq || 0) * 0.03;
+    var ref = ytRef(S, D, e) + BV('yt.off', 0, S.lvl); var cool = R() < BV('yt.cool', 0.28) + (e.youthq || 0) * 0.03;
     var p = newPlayer(S, D, { age: rint(15, 18), str: clamp((cool ? ref - rnd(0, 4.5) : ref - rnd(6, 15)) + (e.youthq || 0) * 0.5, 1, 90), talBonus: bonus || e.tal > 0 || e.youthq >= 4, pos: pick(['TW', 'AB', 'AB', 'MF', 'MF', 'MF', 'ST', 'ST']) });
     p.tal = cool ? talRare(pick([3, 3.5, 3.5, 4, 4, 4.5, 5])) : clamp(pick([1, 1.5, 2, 2, 2.5, 3, 3.5]) + (e.tal > 0 && R() < 0.3 ? 1 : 0), 1, 5);
     p.pot = potOf(p.str, p.age, p.tal); p.youth = true; p.bday = ('0' + rint(1, 12)).slice(-2) + '-' + ('0' + rint(1, 28)).slice(-2);
@@ -1889,7 +1903,7 @@ var MGR = (function () {
     var xi = currentXI(S); var ms = teamStr(S, D, o.home === true); var os = oppS(o.opp) + gauss() * 1.2 + (o.home === false ? 1.0 : 0) - clamp(((o.opp.l || S.lvl) - S.lvl) * 1.6, -8, 8);
     os -= svwEdge(S, ms, os, o);
     var st = FSTYLE[S.lineup.form] || [1, 1]; var e = eff(S, D);
-    if (o.comp !== 'test' && R() < 0.04) os -= 1.5; var dd = clamp(ms - os + balAdj(S, 'win') / 5, -20, 20); var lf = 1.2 * Math.exp(0.075 * dd) * st[0], la = 1.2 * Math.exp(-0.075 * dd) * st[1]; SCREF = os; var sbF = starBoost(xi, os); lf *= 1 + sbF.a; la *= 1 - sbF.d; var duF = duoFx(S); lf *= 1 + 0.08 * duF.a; la *= 1 - 0.08 * duF.d;
+    if (o.comp !== 'test' && R() < 0.04) os -= 1.5; var dd = clamp(ms - os + balAdj(S, 'win') / 5, -20, 20); var lf = 1.2 * Math.exp(0.075 * dd) * st[0], la = 1.2 * Math.exp(-0.075 * dd) * st[1] * BV('opp.g', 1, S.lvl); SCREF = os; var sbF = starBoost(xi, os); lf *= 1 + sbF.a; la *= 1 - sbF.d; var duF = duoFx(S); lf *= 1 + 0.08 * duF.a; la *= 1 - 0.08 * duF.d;
     if (o.home === true) { lf *= 1.05; la *= 0.95; } else if (o.home === false) { lf *= 0.95; la *= 1.05; }
     lf *= 1 + bon(S, 'att') + (o.home === false ? bon(S, 'attAway') : 0); lf += bon(S, 'late') + bon(S, 'early'); la *= Math.max(0.6, 1 - bon(S, 'def') - bon(S, 'gk') - bon(S, 'defLate') * 0.15 - (o.home === true ? bon(S, 'defHome') : 0));
     var gf = poisson(lf), ga = poisson(la); if (gf - ga > 3) gf = ga + 3 + Math.floor((gf - ga - 3) / 2); if (ga - gf > 3) ga = gf + 3 + Math.floor((ga - gf - 3) / 2); var on = xi.filter(Boolean);
@@ -1908,7 +1922,7 @@ var MGR = (function () {
       x.grade = clamp(3.5 - (gf - ga) * 0.35 - (p.str - ms) * 0.04 + gauss() * 0.7 - x.g * 0.6 - x.a * 0.3 - x.sv * 0.08, 1, 6);
       var pr = 0.02 * [0.6, 1, 1.8][skTraits(p).ip] * (S.pitch.type === 'kunst' && pitchCond(S) < 0.2 ? 1.4 : 1) * (p.fit < 60 ? 1.6 : 1) * (1 + e.inj / 100) * (S.train.int === 'hart' ? 1.15 : 1);
       if (R() < pr) res.inj.push({ id: p.id, days: injDays(e) });
-      if (o.comp !== 'test') { var cq = skTraits(p).pers === 5 ? 0.6 : 1; if (R() < 0.0035 * cq) res.cards.push({ id: p.id, t: 'r' }); else if (R() < 0.085 * cq) res.cards.push({ id: p.id, t: 'y' }); }
+      if (o.comp !== 'test') { var cq = skTraits(p).pers === 5 ? 0.6 : 1; if (R() < 0.0035 * cq * BV('card.r', 1, S.lvl)) res.cards.push({ id: p.id, t: 'r' }); else if (R() < 0.085 * cq * BV('card.y', 1, S.lvl)) res.cards.push({ id: p.id, t: 'y' }); }
     });
     if (o.ko && gf === ga) {
       res.et = true; var eg = poisson(lf / 3), ea = poisson(la / 3);
@@ -2127,7 +2141,7 @@ var MGR = (function () {
     } else if (R() < la * 0.93) {
       L.ga++; liveEv(L, 'goalA', cm('goalA', { o: L.opp }), rnd(3, 12), rnd(35, 65), 6);
       var culp = pick(on.filter(function (p) { return p && (p.dp === 'TW' || GRP[p.dp] === 'AB' || p.dp === 'DM'); })); on.forEach(function (p) { if (p && (p.dp === 'TW' || GRP[p.dp] === 'AB')) L.st[p.id].gr += 0.12; else if (p) L.st[p.id].gr += 0.03; }); if (culp) L.st[culp.id].gr += 0.3;
-    } else if (R() < 0.25 / 90 * clamp(lf * 90 / 1.3, 0.5, 2)) {
+    } else if (R() < 0.25 / 90 * clamp(lf * 90 / 1.3, 0.5, 2) * BV('pen', 1, S.lvl)) {
       var tk = (S.pen && on.filter(function (p) { return p && p.id === S.pen; })[0]) || liveScorer(S, on, SW);
       if (tk) { L.pause = { type: 'penF', pid: tk.id, n: tk.n }; liveEv(L, 'pen', cm('penF', { p: pick(on.filter(Boolean)).n }), 88, 50, 4); return; }
     } else if (R() < 0.22 / 90 * clamp(la * 90 / 1.3, 0.5, 2) && tw) {
@@ -2496,7 +2510,8 @@ var MGR = (function () {
     var sal = S.players.reduce(function (a, p) { return a + (p.loan && p.loan.to ? 0 : p.sal); }, 0);
     book(S, 'Gehälter', -sal);
     var items = 0; Object.keys(S.built).forEach(function (id) { if (D.items[id]) items += itemMonthly(S, D, D.items[id]); });
-    if (items) book(S, 'Personal & Unterhalt Ausbau', -items); var bvm = bvMonthly(S, D); if (bvm) book(S, 'Personal Gebäude & Abteilungen', -bvm);
+    if (items) book(S, 'Personal & Unterhalt Ausbau', -items);
+    var IFX = (CFGNOW || {}).ifx || {}; Object.keys(IFX).forEach(function (id) { var f = IFX[id], b = S.built[id]; if (!f || !b || (typeof b === 'string' && b > S.date)) return; var nm = D.items[id] ? D.items[id].name : id; if (+f.cash) book(S, (+f.cash > 0 ? 'Einnahmen ' : 'Kosten ') + nm, +f.cash); if (+f.fol) S.follow = Math.max(0, (S.follow || 0) + Math.round(+f.fol)); if (+f.fans) S.fans = clamp((S.fans || 0) + +f.fans, 0, 100); if (+f.moral && S.moral != null) S.moral = clamp(S.moral + +f.moral, 0, 100); }); var bvm = bvMonthly(S, D); if (bvm) book(S, 'Personal Gebäude & Abteilungen', -bvm);
     var ytcM = Object.keys(S.yt || {}).reduce(function (a, k) { return a + (S.built[k] ? YTC[S.yt[k].coach || 0][2] : 0); }, 0); if (ytcM) book(S, 'Jugendtrainer', -ytcM);
     var adm = Math.max(0, L.admin + S.betrieb * moneyScale(S, D)); var winter = [11, 12, 1, 2, 3].indexOf(mon(S.date)) >= 0;
     book(S, 'Strom', -nice(adm * (winter ? 0.32 : 0.24))); book(S, 'Wasser', -nice(adm * 0.12)); book(S, 'Heizung & Gas', -nice(adm * (winter ? 0.26 : 0.06)));
@@ -2719,9 +2734,9 @@ var MGR = (function () {
       var top = S.players.slice().sort(function (a, b) { return b.str - a.str; }).slice(0, 5);
       if (!p.tl && top.indexOf(p) >= 0) chance = 0.03; else if (!p.tl && p.gp >= 3) chance = 0.006;
       if (p.leaving) chance = 0;
-      if (R() < chance) {
+      if (R() < chance * BV('trf.n', 1, S.lvl)) {
         var src = clamp(S.lvl - (p.tl ? rint(-1, 1) : rint(1, 2)), 1, D.maxLvl); var club = pick(S.world.lv[src].filter(function (t) { return !t.svw; })).n;
-        var fee = p.tl ? nice(Math.min(p.ask * rnd(0.85, 1.05), v * rnd(0.8, 1.3))) : nice(v * rnd(1.1, 1.7));
+        var fee = nice((p.tl ? Math.min(p.ask * rnd(0.85, 1.05), v * rnd(0.8, 1.3)) : v * rnd(1.1, 1.7)) * BV('trf.f', 1, S.lvl));
         if (fee <= 0) fee = nice(v * 0.5) || 100;
         actMail(S, 'Sportdirektor ' + club, 'Transferanfrage: ' + p.n, 'Guten Tag, wir würden ' + p.n + ' (' + p.dp + ', ' + p.age + ' J., Marktwert ' + euro(v) + ') gerne verpflichten und bieten ' + euro(fee) + ' Ablöse. Wir freuen uns auf Ihre Antwort.', [{ label: 'Verkaufen für ' + euro(fee), fx: '' }, { label: 'Ablehnen', fx: '' }, { label: 'Mehr fordern (+25 %)', fx: '' }, { label: 'Unverkäuflich erklären', fx: '' }], 'offer', { pid: p.id, fee: fee, club: club });
       }
@@ -3910,7 +3925,7 @@ var MGR = (function () {
   function isTrainDay(S, D, d) { return S.lvl >= 7 && (dow(d) === 2 || dow(d) === 4) && !(S.camp && d >= S.camp.from && d <= S.camp.to) && !svwGames(S, D).some(function (g) { return g.d === d; }); }
   function doTraining(S, D, t, focus, score, mult) {
     var T = TRAIN[t]; if (!T) err('Unbekanntes Training.'); var e = eff(S, D);
-    var pos = T[1]; var out = []; var man = score != null; var good = (man ? 0.3 + score * 0.65 : 0.56) + (e.dev || 0) / 300 + (S.train.int === 'hart' ? -0.04 : 0) + (S.mevTr && S.mevTr >= S.date ? -0.06 : 0) + balAdj(S, 'sq') / 500; // Rasenschaden (Mini-Event) nicht repariert
+    var pos = T[1]; var out = []; var man = score != null; var good = (man ? 0.3 + score * 0.65 : 0.56) + (e.dev || 0) / 300 + (S.train.int === 'hart' ? -0.04 : 0) + (S.mevTr && S.mevTr >= S.date ? -0.06 : 0) + balAdj(S, 'sq') / 500 + (BV('tr.f', 1) - 1) * 0.3; // Rasenschaden (Mini-Event) nicht repariert
     var ps = S.players.filter(function (p) { return !p.inj && !(p.loan && p.loan.to); });
     ps.forEach(function (p) {
       // Nur wer betroffen ist, trainiert mit (z. B. Torwarttraining nur für Torhüter) – die anderen erholen sich leicht

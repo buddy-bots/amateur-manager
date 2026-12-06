@@ -56,3 +56,8 @@ const sb = r[1].res && r[1].res.supabase;
 ok(sb && sb.ok && sb.plan === 'Free' && sb.usage[0][0] === 'Egress' && Math.abs(sb.usage[0][1] - 7.264) < 0.01 && sb.usage[0][2] === 5 && sb.usage[1][1] === 125970, 'Supabase-Nutzung umgerechnet (Egress in GB, Aufrufe)');
 ok(sb.hint === '…abcd' && !JSON.stringify(r[1]).includes('geheim'), 'Schlüssel geht nie an den Browser zurück');
 ok(sb.runs.includes('Server-Funktion „game“'), 'Dienste erkannt');
+globalThis.fetch = async (url) => { const u = String(url); if (!u.includes('/functions')) return new Response(JSON.stringify({ message: 'Forbidden' }), { status: 403 }); return new Response(JSON.stringify([{ slug: 'game' }]), { status: 200 }); };
+r = await call({ op: 'srvUsage' });
+globalThis.fetch = realFetch;
+const sb2 = r[1].res.supabase;
+ok(sb2.ok && sb2.runs.length === 2 && sb2.warn.length === 2 && /Organization/.test(sb2.warn[0]) && /Classic/.test(sb2.warn[1]), 'fehlende Rechte: Rest kommt trotzdem, Hinweis nennt Berechtigung');

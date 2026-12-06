@@ -257,19 +257,29 @@ const GiB = 1024 ** 3;
 const SB_NAMES: Record<string, string> = { EGRESS: 'Egress', CACHED_EGRESS: 'Cached Egress', LOG_INGESTION: 'Log Ingestion', LOG_QUERYING: 'Log Query', FUNCTION_INVOCATIONS: 'Edge-Function-Aufrufe', DATABASE_SIZE: 'Datenbank', STORAGE_SIZE: 'Speicher', MONTHLY_ACTIVE_USERS: 'Aktive Nutzer (MAU)', MONTHLY_ACTIVE_THIRD_PARTY_USERS: 'Aktive Nutzer (Drittanbieter)', REALTIME_MESSAGE_COUNT: 'Realtime-Nachrichten', REALTIME_PEAK_CONNECTIONS: 'Realtime-Verbindungen' };
 async function svSupabase(key: string) {
   const H = { Authorization: 'Bearer ' + key };
-  const [org, fns] = await Promise.all([svFetch('https://api.supabase.com/v1/organizations/' + SV_ORG, { headers: H }), svFetch('https://api.supabase.com/v1/projects/' + SV_REF + '/functions', { headers: H }).catch(() => ({ j: [] }))]);
-  const out: any = { plan: org.j?.plan ? String(org.j.plan).replace(/^./, (c: string) => c.toUpperCase()) : '', runs: ['Datenbank, Login und Bilder-Speicher'].concat((fns.j || []).map((f: any) => 'Server-Funktion „' + f.slug + '“')), usage: [] };
-  // Nutzung je Abrechnungszeitraum gibt es nur über die Schnittstelle des Dashboards (braucht einen Classic-Schlüssel)
-  try {
-    const u = await svFetch('https://api.supabase.com/platform/organizations/' + SV_ORG + '/usage', { headers: H });
-    (u.j?.usages || []).forEach((x: any) => {
+  // Jeder Teil einzeln: fehlt eine Berechtigung, kommen die anderen trotzdem
+  const [org, fns, use] = await Promise.allSettled([
+    svFetch('https://api.supabase.com/v1/organizations/' + SV_ORG, { headers: H }),
+    svFetch('https://api.supabase.com/v1/projects/' + SV_REF + '/functions', { headers: H }),
+    svFetch('https://api.supabase.com/platform/organizations/' + SV_ORG + '/usage', { headers: H }),
+  ]);
+  const why = (r: PromiseSettledResult<any>) => r.status === 'rejected' ? String((r.reason as Error).message || r.reason) : '';
+  if (org.status === 'rejected' && fns.status === 'rejected' && use.status === 'rejected') throw new Error(why(org) + ' – der Schlüssel hat keine Leserechte.');
+  const out: any = { plan: '', runs: [], usage: [], warn: [] };
+  if (org.status === 'fulfilled') out.plan = org.value.j?.plan ? String(org.value.j.plan).replace(/^./, (c: string) => c.toUpperCase()) : '';
+  else out.warn.push('Plan: ' + why(org) + ' (Berechtigung „Organization: Read only“ fehlt)');
+  if (fns.status === 'fulfilled') out.runs = ['Datenbank, Login und Bilder-Speicher'].concat((fns.value.j || []).map((f: any) => 'Server-Funktion „' + f.slug + '“'));
+  else out.warn.push('Dienste: ' + why(fns) + ' (Berechtigung „Edge Functions: Read only“ fehlt)');
+  if (use.status === 'fulfilled') {
+    const j = use.value.j;
+    (j?.usages || []).forEach((x: any) => {
       if (x.available_in_plan === false || x.unlimited) return;
       const m = String(x.metric || ''), bytes = /EGRESS|SIZE|LOG/.test(m), used = Number(x.usage ?? x.usage_original) || 0, free = Number(x.pricing_free_units) || 0;
       if (!free && !used) return;
       out.usage.push([SB_NAMES[m] || m, bytes ? Math.round(used / GiB * 1000) / 1000 : used, free, bytes ? 'GB' : '']);
     });
-    if (u.j?.billing_cycle_start || u.j?.cycle_start) out.cycle = u.j.billing_cycle_start || u.j.cycle_start;
-  } catch (e) { out.warn = 'Nutzung nicht abrufbar (' + (e as Error).message + ') – dafür braucht es einen Classic-Schlüssel.'; }
+    if (j?.billing_cycle_start || j?.cycle_start) out.cycle = j.billing_cycle_start || j.cycle_start;
+  } else out.warn.push('Nutzung: ' + why(use) + ' – Supabase gibt die Auslastung nur mit einem Classic-Schlüssel heraus, sonst bitte von Hand eintragen.');
   return out;
 }
 async function svRailway(key: string) {
@@ -295,7 +305,7 @@ async function svResend(key: string, plan: string) {
   const free = !plan || /free/i.test(plan);
   if (hm != null) usage.push(['E-Mails diesen Monat', Number(hm) || 0, free ? 3000 : 0, '']);
   if (hd != null) usage.push(['E-Mails heute', Number(hd) || 0, free ? 100 : 0, '']);
-  return { runs, usage, warn: usage.length ? undefined : 'Resend schickt die Versandzahlen nur bei bestimmten Anfragen mit – Nutzung bitte im Resend-Dashboard ablesen.' };
+  return { runs, usage, warn: usage.length ? [] : ['Resend schickt die Versandzahlen nur bei bestimmten Anfragen mit – Nutzung bitte von Hand eintragen.'] };
 }
 async function svAdmin(op: string, body: any) {
   if (op === 'srvKeySet') {

@@ -1877,6 +1877,8 @@ var MGR = (function () {
     }
     // Saisonbilanz aller Ligen für das Ligen-Fenster (vor der Bewegung festhalten)
     var ligRep = []; for (l = D.maxLvl; l >= 1; l--) { var tl = T[l] || []; ligRep.push({ l: l, n: D.lv[l].short || D.lv[l].name, champ: tl[0] ? tl[0].n : '', up: up[l].map(function (t) { return t.n; }), down: down[l].map(function (t) { return t.n; }), own: l === oldLvl }); }
+    // Balancing-Simulation: der eigene Verein bleibt in seiner Liga (ein anderes Team steigt an seiner Stelle auf/ab)
+    if (S.simMode) for (l = 1; l <= D.maxLvl; l++) [up, down].forEach(function (M) { var arr = M[l] || [], i = arr.findIndex(function (t) { return t.svw; }); if (i < 0) return; var alt = (T[l] || S.world.lv[l] || []).filter(function (t) { return !t.svw && up[l].indexOf(t) < 0 && down[l].indexOf(t) < 0; }).slice(-1)[0]; if (M === up) alt = (T[l] || []).filter(function (t) { return !t.svw && up[l].indexOf(t) < 0 && down[l].indexOf(t) < 0; })[0] || alt; if (alt) arr[i] = alt; else arr.splice(i, 1); });
     // Bewegung
     var nw = {};
     for (l = 1; l <= D.maxLvl; l++) {
@@ -2105,7 +2107,7 @@ var MGR = (function () {
     var idx = teams.map(function (_, i) { return i; }).sort(function (a, b) { return pts[b] - pts[a] || gd[b] - gd[a]; });
     return { order: idx.map(function (i) { return teams[i]; }), rows: idx.map(function (i) { return [teams[i].n, pts[i], gd[i]]; }) };
   }
-  function fire(S, why) { if (S.fired) return; if (S.own && S.own.pct >= 100) { msg(S, 'verein', '🛡️ Der Vorstand wollte dich entlassen – aber als Alleineigentümer entscheidest du selbst. ' + (why || '')); S.board = Math.max(S.board, 35); return; } S.fired = true; S.firedOn = S.date; msg(S, 'verein', '❌ Du wurdest entlassen. ' + (why || '')); S.pending = []; }
+  function fire(S, why) { if (S.fired) return; if (S.simMode) { (S.simFired = S.simFired || []).push({ s: S.season, why: S.fireWhy || String(why || '').slice(0, 60) }); S.fireWhy = null; S.board = Math.max(S.board || 0, 40); return; } /* Balancing-Simulation: nie entlassen, nur mitschreiben */ if (S.own && S.own.pct >= 100) { msg(S, 'verein', '🛡️ Der Vorstand wollte dich entlassen – aber als Alleineigentümer entscheidest du selbst. ' + (why || '')); S.board = Math.max(S.board, 35); return; } S.fired = true; S.firedOn = S.date; msg(S, 'verein', '❌ Du wurdest entlassen. ' + (why || '')); S.pending = []; }
 
   // ============================================================ Mannschaftsstärke & Aufstellung
   function g10t(g) { return String(Math.max(1, Math.min(10, Math.round((10 - (g - 1) * 1.8) * 10) / 10)).toFixed(1)).replace('.', ','); }

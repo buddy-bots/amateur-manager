@@ -12,6 +12,7 @@ const html = head + '\n' + parts.join('\n');
 if (html.includes('\x3c?')) throw new Error('Apps-Script-Platzhalter gefunden');
 if (html.includes('google.script.run')) throw new Error('google.script.run gefunden');
 writeFileSync(root + 'index.html', html);
+writeFileSync(root + 'autosim.js', '// AUTOMATISCH ERZEUGT – Balancing-Simulation (Admin)\n' + r('src/admin/autosim.js'));
 writeFileSync(root + 'engine.js', '// AUTOMATISCH ERZEUGT – Spielregeln zur Anzeige im Browser (verbindlich rechnet der Server)\n' + r('src/engine/daten.js') + '\n' + r('src/engine/engine.js'));
 // Admin-Hub „Code“: Anzahl Releases + letzte Updates aus der Git-Historie
 let gitInfo = { n: 0, log: [] };

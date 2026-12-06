@@ -102,6 +102,12 @@ function ligStaffel(n: string, gn: string, vb: string) {
   else if (m2) s = 'Westfalenliga' + (m2[2] ? ', ' + m2[2] : '');
   return s.replace(/\s+,/g, ',').trim();
 }
+// Aktuelle Commits von umbau und main (Git-Endpunkt ohne API-Limit)
+async function repoHeads(): Promise<string[]> {
+  const r = await fetch('https://github.com/buddy-bots/amateur-manager.git/info/refs?service=git-upload-pack');
+  if (!r.ok) throw new HttpError(502, 'GitHub nicht erreichbar (' + r.status + ').');
+  return [...(await r.text()).matchAll(/([0-9a-f]{40}) refs\/heads\/(?:umbau|main)(?=[\n\0])/g)].map((m) => m[1]);
+}
 async function ligenImport(ref: string) {
   const { data: last } = await admin.from('ligen_teams').select('updated_at').order('updated_at', { ascending: false }).limit(1);
   if (last?.[0] && Date.now() - new Date(last[0].updated_at).getTime() < 180_000) return { status: 'recent', at: last[0].updated_at };
@@ -558,8 +564,14 @@ Deno.serve(async (req) => {
     if (text.length > 100_000) throw new HttpError(413, 'Anfrage zu groß.');
     const body = JSON.parse(text || '{}');
     if (body.op === 'handoffClaim') return reply(req, await handoffClaim(String(body.code || '')));
-    if (body.op === 'ligenImport') return reply(req, await ligenImport(String(body.ref || '')));
     const token = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
+    if (body.op === 'ligenImport') {
+      // Workflows (ohne Login) dürfen nur den aktuellen Stand von umbau/main importieren, sonst nur Admins
+      const ref = String(body.ref || '');
+      if (ref) { if (!(await repoHeads()).includes(ref)) throw new HttpError(403, 'Nur der aktuelle Stand von umbau oder main kann importiert werden.'); }
+      else { const { data: au } = await admin.auth.getUser(token); const { data: pr } = au?.user ? await admin.from('profiles').select('is_admin').eq('id', au.user.id).maybeSingle() : { data: null }; if (!pr?.is_admin) throw new HttpError(403, 'Nur für Admins.'); }
+      return reply(req, await ligenImport(ref));
+    }
     const { data: auth } = await admin.auth.getUser(token);
     if (!auth?.user) throw new HttpError(401, 'Bitte neu einloggen.');
     return reply(req, await handle(req, auth.user.id, body));

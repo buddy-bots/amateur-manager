@@ -65,3 +65,8 @@ globalThis.fetch = async (url) => String(url).includes('/usage') ? new Response(
 r = await call({ op: 'srvUsage' });
 globalThis.fetch = realFetch;
 ok(r[1].res.supabase.ok && r[1].res.supabase.warn.length === 0, 'Schlüssel-Typ ohne Auslastung: keine Warnung, Werte von Hand');
+const own = r[1].res.supabase.usage.map((u) => u[0]);
+ok(['Datenbank', 'Speicher', 'Aktive Nutzer (MAU)', 'Edge-Function-Aufrufe'].every((n) => own.includes(n)) && r[1].res.supabase.usage.find((u) => u[0] === 'Datenbank')[1] === 0.067, 'eigene Zahlen (Datenbank 0,067 GB, Speicher, MAU, Aufrufe) live dabei');
+DB.server_keys = [];
+r = await call({ op: 'srvUsage' });
+ok(r[1].res.supabase && r[1].res.supabase.ok && r[1].res.supabase.usage.length === 4 && /seit/.test(r[1].res.supabase.usage[3][4]), 'auch ohne Schlüssel: eigene Zahlen, Aufrufe mit „gezählt seit“');

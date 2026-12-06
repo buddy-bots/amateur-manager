@@ -309,6 +309,21 @@ async function svResend(key: string, plan: string) {
   if (hd != null) usage.push(['E-Mails heute', Number(hd) || 0, free ? 100 : 0, '']);
   return { runs, usage, warn: usage.length ? [] : ['Resend schickt die Versandzahlen nur bei bestimmten Anfragen mit – Nutzung bitte von Hand eintragen.'] };
 }
+// Eigene Zahlen aus der Datenbank (ohne Schlüssel): Datenbank- und Speichergröße, aktive Nutzer, gezählte Funktionsaufrufe
+const SV_CYCLE_DAY = 16; // Abrechnungszeitraum der Organisation beginnt am 16. (Supabase → Usage)
+function svCycleStart() { const d = new Date(new Date().toLocaleString('en-US', { timeZone: 'Europe/Berlin' })); if (d.getDate() < SV_CYCLE_DAY) d.setMonth(d.getMonth() - 1); d.setDate(SV_CYCLE_DAY); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+async function svOwn(plan: string) {
+  const since = svCycleStart(), pro = /pro|team/i.test(plan);
+  const { data: o, error } = await admin.rpc('admin_usage_stats', { p_since: since });
+  if (error || !o) throw new Error(error?.message || 'keine Daten');
+  const fnNote = !o.fn_since ? 'gezählt seit heute' : o.fn_since > since ? 'gezählt seit ' + o.fn_since.slice(8, 10) + '.' + o.fn_since.slice(5, 7) + '.' : '';
+  return { cycle: since, usage: [
+    ['Datenbank', Math.round(Number(o.db_bytes) / 1e6) / 1000, pro ? 8 : 0.5, 'GB'],
+    ['Speicher', Math.round(Number(o.storage_bytes) / 1e6) / 1000, pro ? 100 : 1, 'GB'],
+    ['Aktive Nutzer (MAU)', Number(o.mau) || 0, pro ? 100000 : 50000, ''],
+    ['Edge-Function-Aufrufe', Number(o.fn_calls) || 0, pro ? 2000000 : 500000, '', fnNote],
+  ] };
+}
 async function svAdmin(op: string, body: any) {
   if (op === 'srvKeySet') {
     const p = String(body.provider || ''); if (!SV_PROV.includes(p)) throw new HttpError(400, 'Unbekannter Anbieter.');
@@ -328,6 +343,14 @@ async function svAdmin(op: string, body: any) {
       try { res[r.provider] = { ...base, ok: true, ...(r.provider === 'supabase' ? await svSupabase(r.key) : r.provider === 'railway' ? await svRailway(r.key) : await svResend(r.key, String(plans.resend || ''))) }; }
       catch (e) { res[r.provider] = { ...base, ok: false, err: (e as Error).message }; }
     }));
+    // Supabase: eigene Zahlen immer dazu (auch ohne Schlüssel); was Supabase selbst liefert, hat Vorrang
+    try {
+      const sb = res.supabase && res.supabase.ok ? res.supabase : (res.supabase = { hint: res.supabase?.hint, ok: true, own: true, runs: [], usage: [], warn: res.supabase ? ['Supabase-Abruf: ' + res.supabase.err] : [] });
+      const own = await svOwn(String(sb.plan || plans.supabase || ''));
+      const have = new Set((sb.usage || []).map((u: any) => u[0]));
+      sb.usage = (sb.usage || []).concat(own.usage.filter((u: any) => !have.has(u[0])));
+      sb.cycle = sb.cycle || own.cycle;
+    } catch (_e) { /* eigene Zahlen optional */ }
     return { at: new Date().toISOString(), res };
   }
   throw new HttpError(400, 'Unbekannte Anfrage.');
@@ -670,7 +693,16 @@ async function handoffClaim(code: string) {
   return { status: 'expired' };
 }
 
+let FN_N = 0, FN_AT = Date.now();
+function fnCount() {
+  FN_N++;
+  if (Date.now() - FN_AT < 60_000) return;
+  const n = FN_N; FN_N = 0; FN_AT = Date.now();
+  const p = admin.rpc('fn_calls_add', { p_n: n }).then(({ error }) => { if (error) FN_N += n; }, () => { FN_N += n; });
+  try { (globalThis as any).EdgeRuntime?.waitUntil(p); } catch (_e) { /* läuft auch ohne */ }
+}
 Deno.serve(async (req) => {
+  fnCount();
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors(req.headers.get('Origin')) });
   if (req.method !== 'POST') return reply(req, { error: 'Nur POST.' }, 405);
   try {

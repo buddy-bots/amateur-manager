@@ -23,4 +23,5 @@ function run(st) {
   if (st.op === 'insert') { [].concat(st.vals).forEach((v) => T.push(JSON.parse(JSON.stringify(v)))); return { data: null, error: null }; }
   if (st.op === 'delete') { DB[st.table] = T.filter((r) => !match(r)); return { data: null, error: null }; }
 }
-export function createClient() { return { from: q, auth: { getUser: async () => ({ data: { user: { id: 'u1' } } }), admin: {} }, storage: {} }; }
+export const RPC = { admin_usage_stats: () => ({ db_bytes: 66600000, storage_bytes: 33000000, mau: 8, fn_calls: 1234, fn_since: '2026-12-06' }), fn_calls_add: () => null };
+export function createClient() { return { from: q, rpc: async (n, a) => { LOG.push('rpc:' + n); return { data: RPC[n] ? RPC[n](a) : null, error: null }; }, auth: { getUser: async () => ({ data: { user: { id: 'u1' } } }), admin: {} }, storage: {} }; }

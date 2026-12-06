@@ -7,6 +7,8 @@ function autoSim(MGR, D0, rows, lvl, seasons, prog, opt) {
   var D = Object.assign({}, D0, { startLvl: lvl }), S = MGR.newGame(D, { mgr: 'Sim', full: 'Sim', xp: 0, mlvl: 1, self: null });
   S.simMode = true;
   // Start „Liga-Durchschnitt“: Kader so skalieren, dass die besten 11 genau der Durchschnittsstärke der Liga entsprechen
+  // Follower beim Eintritt in die Liga: so viele, wie man nach 2 Saisons in der Liga darunter hat (vom Admin übergeben)
+  if (opt.fol0 > 0) { S.follow = Math.round(opt.fol0); S.follow0 = S.follow; }
   if (opt.start === 'avg') { var T0 = (S.world.lv[lvl] || []).filter(function (t) { return !t.svw; }), la = T0.reduce(function (a, t) { return a + t.s; }, 0) / (T0.length || 1), xi = S.players.map(function (q) { return q.str; }).sort(function (a, b) { return b - a; }).slice(0, 11), xa = xi.reduce(function (a, b) { return a + b; }, 0) / (xi.length || 1), fct = xa ? la / xa : 1;
     S.players.forEach(function (q) { ['str', 'str0', 's0', 'pot'].forEach(function (k) { if (typeof q[k] === 'number') q[k] = Math.max(1, q[k] * fct); }); }); var me = (S.world.lv[lvl] || []).filter(function (t) { return t.svw; })[0]; if (me) me.s = la; }
   // Manager-Level wie bei einem aktiven Spieler: Start Level 5 (Transfermarkt frei), +2 je Saison

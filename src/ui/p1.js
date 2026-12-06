@@ -413,7 +413,7 @@ function portrait(seed, g, size) {
   if (r() < 0.2) o += '<g fill="none" stroke="#222" stroke-width="1.2"><circle cx="27.5" cy="27" r="3.6"/><circle cx="36.5" cy="27" r="3.6"/><path d="M31 27h2"/></g>';
   return '<svg viewBox="0 0 64 64" width="' + (size || 40) + '" height="' + (size || 40) + '">' + o + '</svg>';
 }
-function avatarHTML(id, pic, size, name) { size = size || 40; return '<span class="av" style="width:' + size + 'px;height:' + size + 'px">' + (pic ? '<img src="' + pic + '" alt="">' : portrait((+id || 0) + 1, 'm', size)) + '</span>'; }
+function avatarHTML(id, pic, size, name) { size = size || 40; return '<span class="av" style="width:' + size + 'px;height:' + size + 'px">' + (pic ? '<img src="' + esc(pic) + '" alt="">' : portrait((+id || 0) + 1, 'm', size)) + '</span>'; }
 var FEM = /^(Frau|Laura|Julia|Lena|Sarah|Anna|Lisa|Marie|Sophie|Katharina|Nina|Jana|Christina|Vanessa|Melanie|Svenja|Leonie|Carina|Elif|Aylin|Natalia|Maria|Sabine|Petra|Claudia|Monika|Andrea|Ursula|Gabi|Heike|Kerstin|Tanja|Stefanie|Nicole|Sandra|Familie Schäfer)\b/;
 function mailPortrait(from, size) { var h = 0; for (var i = 0; i < from.length; i++) h = (h * 31 + from.charCodeAt(i)) % 10007; var g = FEM.test(from) ? 'w' : /Förderverein|Stiftung|Kegelclub|Ortsbauern|Fanclub|Vorstand|Kassenwart|Personalabteilung|Prüfungsamt|Hausbank|Academy|Vermieter|Mannschaftsarzt|Scout|Sportdirektor|Berater|Unternehmer|Mäzen|Spieler|Gönner|Verband|Staffel|Presse|Zeitung/.test(from) ? (h % 4 === 0 ? 'w' : 'm') : (h % 3 === 0 ? 'w' : 'm'); return '<span class="av" style="width:' + size + 'px;height:' + size + 'px">' + portrait(h, g, size) + '</span>'; }
 function levelOf(xp) { return MGR.levelOf(xp || 0); }

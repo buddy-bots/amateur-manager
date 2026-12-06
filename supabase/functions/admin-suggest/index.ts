@@ -29,7 +29,7 @@ Deno.serve(async (req) => {
     const prompt = `Du hilfst dem Browser-Fußballmanager „Amateur Manager“ (Amateurfußball) Partner zu finden. Suche im Web 10 passende ${what}. ` +
       (skip.length ? `Nicht vorschlagen: ${skip.join(', ')}. ` : '') +
       'Nur echte, existierende Firmen/Profile, die du gefunden hast. Keine Privatpersonen. Antworte NUR mit einem JSON-Array aus 10 Objekten: ' +
-      '[{"firm":"Name bzw. @profil","plz":"","ort":"","mail":"öffentliche Kontakt-Mail oder leer","web":"Website/Profil-URL","why":"warum passend, 1 kurzer Satz"}]';
+      '[{"firm":"Name bzw. @profil","plz":"","ort":"","mail":"öffentliche Kontakt-Mail oder leer","tel":"öffentliche Telefonnummer oder leer","web":"Website/Profil-URL","why":"warum passend, 1 kurzer Satz"}]';
     const r = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST', headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
       body: JSON.stringify({ model: 'claude-sonnet-5-5', max_tokens: 3000, tools: [{ type: 'web_search_20250305', name: 'web_search', max_uses: 6 }], messages: [{ role: 'user', content: prompt }] }),
@@ -40,7 +40,7 @@ Deno.serve(async (req) => {
     const m = txt.match(/\[[\s\S]*\]/);
     let list: any[] = [];
     try { list = m ? JSON.parse(m[0]) : []; } catch { list = []; }
-    list = list.filter((x) => x && x.firm).slice(0, 10).map((x) => ({ firm: String(x.firm).slice(0, 80), plz: String(x.plz || '').slice(0, 10), ort: String(x.ort || '').slice(0, 60), mail: String(x.mail || '').slice(0, 120), web: String(x.web || '').slice(0, 200), why: String(x.why || '').slice(0, 200) }));
+    list = list.filter((x) => x && x.firm).slice(0, 10).map((x) => ({ firm: String(x.firm).slice(0, 80), plz: String(x.plz || '').slice(0, 10), ort: String(x.ort || '').slice(0, 60), mail: String(x.mail || '').slice(0, 120), tel: String(x.tel || '').slice(0, 40), web: String(x.web || '').slice(0, 200), why: String(x.why || '').slice(0, 200) }));
     return out({ list });
   } catch (e) {
     return out({ error: String((e as Error).message || e) }, 500);

@@ -243,6 +243,84 @@ async function refAdmin(add: string, label: string, me = '') {
   return { rows, dev };
 }
 
+// ---------------------------------------------------------------- Admin: Server-Anbieter
+// Schlüssel liegen nur in public.server_keys (kein Zugriff für Browser-Rollen); zurück gehen nur Hinweise (letzte 4 Zeichen) und abgerufene Zahlen.
+const SV_PROV = ['supabase', 'railway', 'resend'];
+const SV_ORG = 'prgsznhqzoacwnqctkoo', SV_REF = 'wnzrakcsfwxsckrucfan';
+async function svFetch(url: string, init: RequestInit = {}) {
+  const r = await fetch(url, { ...init, signal: AbortSignal.timeout(10_000) });
+  const t = await r.text(); let j: any = null; try { j = JSON.parse(t); } catch (_e) { /* kein JSON */ }
+  if (!r.ok) throw new Error((j && (j.message || j.error?.message || j.error || j.msg)) || 'HTTP ' + r.status);
+  return { j, h: r.headers };
+}
+const GiB = 1024 ** 3;
+const SB_NAMES: Record<string, string> = { EGRESS: 'Egress', CACHED_EGRESS: 'Cached Egress', LOG_INGESTION: 'Log Ingestion', LOG_QUERYING: 'Log Query', FUNCTION_INVOCATIONS: 'Edge-Function-Aufrufe', DATABASE_SIZE: 'Datenbank', STORAGE_SIZE: 'Speicher', MONTHLY_ACTIVE_USERS: 'Aktive Nutzer (MAU)', MONTHLY_ACTIVE_THIRD_PARTY_USERS: 'Aktive Nutzer (Drittanbieter)', REALTIME_MESSAGE_COUNT: 'Realtime-Nachrichten', REALTIME_PEAK_CONNECTIONS: 'Realtime-Verbindungen' };
+async function svSupabase(key: string) {
+  const H = { Authorization: 'Bearer ' + key };
+  const [org, fns] = await Promise.all([svFetch('https://api.supabase.com/v1/organizations/' + SV_ORG, { headers: H }), svFetch('https://api.supabase.com/v1/projects/' + SV_REF + '/functions', { headers: H }).catch(() => ({ j: [] }))]);
+  const out: any = { plan: org.j?.plan ? String(org.j.plan).replace(/^./, (c: string) => c.toUpperCase()) : '', runs: ['Datenbank, Login und Bilder-Speicher'].concat((fns.j || []).map((f: any) => 'Server-Funktion „' + f.slug + '“')), usage: [] };
+  // Nutzung je Abrechnungszeitraum gibt es nur über die Schnittstelle des Dashboards (braucht einen Classic-Schlüssel)
+  try {
+    const u = await svFetch('https://api.supabase.com/platform/organizations/' + SV_ORG + '/usage', { headers: H });
+    (u.j?.usages || []).forEach((x: any) => {
+      if (x.available_in_plan === false || x.unlimited) return;
+      const m = String(x.metric || ''), bytes = /EGRESS|SIZE|LOG/.test(m), used = Number(x.usage ?? x.usage_original) || 0, free = Number(x.pricing_free_units) || 0;
+      if (!free && !used) return;
+      out.usage.push([SB_NAMES[m] || m, bytes ? Math.round(used / GiB * 1000) / 1000 : used, free, bytes ? 'GB' : '']);
+    });
+    if (u.j?.billing_cycle_start || u.j?.cycle_start) out.cycle = u.j.billing_cycle_start || u.j.cycle_start;
+  } catch (e) { out.warn = 'Nutzung nicht abrufbar (' + (e as Error).message + ') – dafür braucht es einen Classic-Schlüssel.'; }
+  return out;
+}
+async function svRailway(key: string) {
+  const gql = async (query: string, variables: any = {}) => { const { j } = await svFetch('https://backboard.railway.com/graphql/v2', { method: 'POST', headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' }, body: JSON.stringify({ query, variables }) }); if (j?.errors?.length) throw new Error(j.errors[0].message); return j.data; };
+  const me = await gql('query { me { workspaces { id name } } }');
+  const ws = me?.me?.workspaces?.[0]; if (!ws) throw new Error('Kein Workspace gefunden.');
+  const pr = await gql('query($w: String) { projects(workspaceId: $w) { edges { node { name services { edges { node { name } } } } } } }', { w: ws.id });
+  const runs = (pr?.projects?.edges || []).map((e: any) => e.node.name + ((e.node.services?.edges || []).length ? ' (' + e.node.services.edges.map((x: any) => x.node.name).join(', ') + ')' : ''));
+  const usage: any[] = [];
+  try {
+    const eu = await gql('query($w: String!) { estimatedUsage(workspaceId: $w, measurements: [CPU_USAGE, MEMORY_USAGE_GB, NETWORK_TX_GB, DISK_USAGE_GB]) { measurement estimatedValue } }', { w: ws.id });
+    const sum: Record<string, number> = {}; (eu?.estimatedUsage || []).forEach((x: any) => { sum[x.measurement] = (sum[x.measurement] || 0) + (Number(x.estimatedValue) || 0); });
+    const L: Record<string, [string, string]> = { CPU_USAGE: ['CPU (geschätzt, Monat)', 'vCPU-Min.'], MEMORY_USAGE_GB: ['Arbeitsspeicher (geschätzt, Monat)', 'GB-Min.'], NETWORK_TX_GB: ['Ausgehender Traffic (geschätzt)', 'GB'], DISK_USAGE_GB: ['Speicher (geschätzt)', 'GB-Min.'] };
+    Object.keys(L).forEach((k) => { if (sum[k] != null) usage.push([L[k][0], Math.round(sum[k] * 100) / 100, 0, L[k][1]]); });
+  } catch (_e) { /* Schätzung optional */ }
+  return { plan: '', runs, usage, note: 'Workspace „' + ws.name + '“' };
+}
+async function svResend(key: string, plan: string) {
+  const H = { Authorization: 'Bearer ' + key };
+  const d = await svFetch('https://api.resend.com/domains', { headers: H });
+  const runs = (d.j?.data || []).map((x: any) => 'Domain ' + x.name + ' (' + (x.status === 'verified' ? 'bestätigt' : x.status) + ')');
+  const usage: any[] = [], hm = d.h.get('x-resend-monthly-quota'), hd = d.h.get('x-resend-daily-quota');
+  const free = !plan || /free/i.test(plan);
+  if (hm != null) usage.push(['E-Mails diesen Monat', Number(hm) || 0, free ? 3000 : 0, '']);
+  if (hd != null) usage.push(['E-Mails heute', Number(hd) || 0, free ? 100 : 0, '']);
+  return { runs, usage, warn: usage.length ? undefined : 'Resend schickt die Versandzahlen nur bei bestimmten Anfragen mit – Nutzung bitte im Resend-Dashboard ablesen.' };
+}
+async function svAdmin(op: string, body: any) {
+  if (op === 'srvKeySet') {
+    const p = String(body.provider || ''); if (!SV_PROV.includes(p)) throw new HttpError(400, 'Unbekannter Anbieter.');
+    const k = String(body.key || '').trim();
+    if (!k) { await admin.from('server_keys').delete().eq('provider', p); return { ok: true }; }
+    if (k.length < 8 || k.length > 500 || /\s/.test(k)) throw new HttpError(400, 'Der Schlüssel sieht ungültig aus.');
+    const { error } = await admin.from('server_keys').upsert({ provider: p, key: k, updated_at: new Date().toISOString() }, { onConflict: 'provider' });
+    if (error) throw new HttpError(500, 'Schlüssel konnte nicht gespeichert werden.');
+    return { ok: true };
+  }
+  if (op === 'srvUsage') {
+    const { data } = await admin.from('server_keys').select('provider, key, updated_at');
+    const plans = (body.plans && typeof body.plans === 'object') ? body.plans : {};
+    const res: Record<string, any> = {};
+    await Promise.all((data || []).map(async (r: any) => {
+      const base = { hint: '…' + String(r.key).slice(-4), keyAt: r.updated_at };
+      try { res[r.provider] = { ...base, ok: true, ...(r.provider === 'supabase' ? await svSupabase(r.key) : r.provider === 'railway' ? await svRailway(r.key) : await svResend(r.key, String(plans.resend || ''))) }; }
+      catch (e) { res[r.provider] = { ...base, ok: false, err: (e as Error).message }; }
+    }));
+    return { at: new Date().toISOString(), res };
+  }
+  throw new HttpError(400, 'Unbekannte Anfrage.');
+}
+
 class HttpError extends Error { constructor(public status: number, msg: string) { super(msg); } }
 
 function cors(origin: string | null) {
@@ -487,6 +565,7 @@ async function handle(req: Request, userId: string, body: any) {
   if (op === 'refInfo') return await refInfo(userId, profile);
   if (op === 'refClaim') return await refClaim(userId, profile, String(body.code || ''));
   if (op === 'refMission') return await refMission(userId, profile, String(body.k || ''));
+  if (op === 'srvKeySet' || op === 'srvUsage') { if (!profile.is_admin) throw new HttpError(403, 'Nur für Admins.'); return await svAdmin(op, body); }
   if (op === 'refAdmin') { if (!profile.is_admin) throw new HttpError(403, 'Nur für Admins.'); return await refAdmin(String(body.add || ''), String(body.label || ''), userId); }
   const saveId = String(body.saveId || '');
   if (!/^[0-9a-f-]{36}$/.test(saveId)) throw new HttpError(400, 'Spielstand fehlt.');

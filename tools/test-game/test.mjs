@@ -39,3 +39,20 @@ ok(r[0] === 200 && r[1].status === 'expired' && LOG.slice(before).join() === 'ha
 r = await call({ op: 'delete', saveId: SID });
 r = await call({ op: 'load', saveId: SID });
 ok(r[0] === 404, 'gelöschter Spielstand nicht mehr aus Zwischenspeicher');
+
+// ---- Admin: Server-Schlüssel und Nutzung (Antworten der Anbieter nachgebaut)
+r = await call({ op: 'srvUsage' });
+ok(r[0] === 403, 'Nutzung abrufen nur für Admins');
+DB.profiles[0].is_admin = true;
+r = await call({ op: 'srvKeySet', provider: 'supabase', key: 'sbp_geheim12345abcd' });
+ok(r[0] === 200 && DB.server_keys.length === 1, 'Schlüssel gespeichert');
+r = await call({ op: 'srvKeySet', provider: 'evil', key: 'x'.repeat(20) });
+ok(r[0] === 400, 'unbekannter Anbieter abgelehnt');
+const realFetch = globalThis.fetch;
+globalThis.fetch = async (url) => { const u = String(url); const j = u.includes('/usage') ? { usages: [{ metric: 'EGRESS', usage: 7.8e9, pricing_free_units: 5, available_in_plan: true }, { metric: 'FUNCTION_INVOCATIONS', usage: 125970, pricing_free_units: 500000 }] } : u.includes('/functions') ? [{ slug: 'game' }] : { plan: 'free' }; return new Response(JSON.stringify(j), { status: 200 }); };
+r = await call({ op: 'srvUsage' });
+globalThis.fetch = realFetch;
+const sb = r[1].res && r[1].res.supabase;
+ok(sb && sb.ok && sb.plan === 'Free' && sb.usage[0][0] === 'Egress' && Math.abs(sb.usage[0][1] - 7.264) < 0.01 && sb.usage[0][2] === 5 && sb.usage[1][1] === 125970, 'Supabase-Nutzung umgerechnet (Egress in GB, Aufrufe)');
+ok(sb.hint === '…abcd' && !JSON.stringify(r[1]).includes('geheim'), 'Schlüssel geht nie an den Browser zurück');
+ok(sb.runs.includes('Server-Funktion „game“'), 'Dienste erkannt');

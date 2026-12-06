@@ -2199,7 +2199,8 @@ var MGR = (function () {
 
   // ============================================================ Spiel
   // Balancing 11/2026: Gegner +15 %, kein Pauschalvorteil mehr für den eigenen Verein (vorher +2 und bis zu +3 bei Überlegenheit)
-  var OPPF = 1.2; function oppS(t) { return (t && t.s || 0) * OPPF; }
+  // Gegner spielen 20 % stärker als ihre Teamstärke – gedeckelt auf +6, sonst wird der Aufschlag in den oberen Ligen unfair groß (Bundesliga +17)
+  var OPPF = 1.2, OPPMAX = 6; function oppS(t) { var s0 = t && t.s || 0; return s0 + Math.min(OPPMAX, s0 * (OPPF - 1)); }
   function svwEdge(S, ms, os, o) { var lh = (S.hist || [])[(S.hist || []).length - 1], newUp = lh && lh.lvl > S.lvl && o.comp === 'liga'; return (newUp ? -1.2 : 0) + (o.comp === 'test' ? 3.5 : 0) + ((o.opp.l || S.lvl) > S.lvl ? 0.6 : 0); }
   function fastResult(S, D, o) {
     var xi = currentXI(S); var ms = teamStr(S, D, o.home === true); var os = oppS(o.opp) + gauss() * 1.2 + (o.home === false ? 1.0 : 0) - clamp(((o.opp.l || S.lvl) - S.lvl) * 1.6, -8, 8);

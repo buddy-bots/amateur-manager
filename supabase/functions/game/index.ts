@@ -307,7 +307,40 @@ async function svResend(key: string, plan: string) {
   const free = !plan || /free/i.test(plan);
   if (hm != null) usage.push(['E-Mails diesen Monat', Number(hm) || 0, free ? 3000 : 0, '']);
   if (hd != null) usage.push(['E-Mails heute', Number(hd) || 0, free ? 100 : 0, '']);
-  return { runs, usage, warn: usage.length ? [] : ['Resend schickt die Versandzahlen nur bei bestimmten Anfragen mit – Nutzung bitte von Hand eintragen.'] };
+  if (!usage.length) {
+    // Versandzahlen selbst zählen: Liste der gesendeten Mails (neueste zuerst) bis Monatsanfang durchblättern
+    try {
+      const now = new Date(), mon = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString(), day = now.toISOString().slice(0, 10);
+      let m = 0, t = 0, after = '', done = false;
+      for (let i = 0; i < 30 && !done; i++) { // shortcut: max. 3.000 Mails je Abruf (= Free-Kontingent), bei mehr Versand Zähler in der DB führen
+        const { j } = await svFetch('https://api.resend.com/emails?limit=100' + (after ? '&after=' + after : ''), { headers: H });
+        const L = j?.data || [];
+        for (const e of L) { const c = String(e.created_at || '').replace(' ', 'T'); if (c < mon) { done = true; break; } m++; if (c.slice(0, 10) === day) t++; }
+        if (!j?.has_more || !L.length) break; after = L[L.length - 1].id;
+      }
+      usage.push(['E-Mails diesen Monat', m, free ? 3000 : 0, ''], ['E-Mails heute', t, free ? 100 : 0, '']);
+    } catch (_e) { /* Liste nicht verfügbar → von Hand */ }
+  }
+  return { runs, usage, warn: usage.length ? [] : ['Resend liefert keine Versandzahlen – Nutzung bitte von Hand eintragen.'] };
+}
+// IONOS (ohne Schlüssel): Domain-Status bei DENIC (RDAP) und SSL-Zertifikat aus dem öffentlichen Zertifikats-Log (crt.sh)
+async function svIonos() {
+  const info: any[] = [], fmt = (d: string) => new Date(d).toLocaleDateString('de-DE', { timeZone: 'Europe/Berlin' });
+  const [rd, ct] = await Promise.allSettled([svFetch('https://rdap.denic.de/domain/amateur-manager.de'), svFetch('https://crt.sh/?q=amateur-manager.de&output=json&exclude=expired')]);
+  if (rd.status === 'fulfilled') {
+    const j = rd.value.j || {}, st = (j.status || []).join(', '), ch = (j.events || []).find((e: any) => /changed/i.test(e.eventAction || ''));
+    info.push(['Domain amateur-manager.de', (st === 'active' ? 'aktiv' : st || 'unbekannt') + ' (DENIC)', st === 'active' ? '#8fc852' : '#f0c24b']);
+    if (ch) info.push(['Domain zuletzt geändert', fmt(ch.eventDate)]);
+    info.push(['Ablauf', '.de-Domains laufen nicht ab, solange der IONOS-Vertrag läuft']);
+  } else info.push(['Domain', 'Abfrage bei DENIC fehlgeschlagen', '#f0c24b']);
+  if (ct.status === 'fulfilled') {
+    const L = (ct.value.j || []).filter((c: any) => String(c.name_value || '').split('\n').includes('amateur-manager.de'));
+    const c = L.sort((a: any, b: any) => String(b.not_after).localeCompare(String(a.not_after)))[0];
+    if (c) { const dl = Math.ceil((new Date(c.not_after + 'Z').getTime() - Date.now()) / 864e5), iss = (String(c.issuer_name).match(/O=([^,]+)/) || [])[1] || '';
+      info.push(['SSL-Zertifikat (https)', 'gültig bis ' + fmt(c.not_after + 'Z') + ' · noch ' + dl + ' Tage', dl < 7 ? '#ff9d8f' : dl < 20 ? '#f0c24b' : '#8fc852']);
+      info.push(['Zertifikat von', (iss || 'unbekannt') + ' – erneuert sich automatisch (GitHub Pages)']); }
+  } else info.push(['SSL-Zertifikat', 'Abfrage fehlgeschlagen (crt.sh)', '#f0c24b']);
+  return { ok: true, info };
 }
 // Eigene Zahlen aus der Datenbank (ohne Schlüssel): Datenbank- und Speichergröße, aktive Nutzer, gezählte Funktionsaufrufe
 const SV_CYCLE_DAY = 16; // Abrechnungszeitraum der Organisation beginnt am 16. (Supabase → Usage)
@@ -343,6 +376,7 @@ async function svAdmin(op: string, body: any) {
       try { res[r.provider] = { ...base, ok: true, ...(r.provider === 'supabase' ? await svSupabase(r.key) : r.provider === 'railway' ? await svRailway(r.key) : await svResend(r.key, String(plans.resend || ''))) }; }
       catch (e) { res[r.provider] = { ...base, ok: false, err: (e as Error).message }; }
     }));
+    try { res.ionos = await svIonos(); } catch (_e) { /* optional */ }
     // Supabase: eigene Zahlen immer dazu (auch ohne Schlüssel); was Supabase selbst liefert, hat Vorrang
     try {
       const sb = res.supabase && res.supabase.ok ? res.supabase : (res.supabase = { hint: res.supabase?.hint, ok: true, own: true, runs: [], usage: [], warn: res.supabase ? ['Supabase-Abruf: ' + res.supabase.err] : [] });

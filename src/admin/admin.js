@@ -390,7 +390,19 @@ function wbList(g) { if (g[0] !== 'liga') return g[3].map(wbRow).join(''); var o
   g[3].forEach(function (c) { var lv = +(/^Ebene (\d+)/.exec(c[2]) || [])[1]; if (WBLG[lv]) (grp[lv] = grp[lv] || []).push(c); else out += wbRow(c); });
   return out + Object.keys(grp).map(function (lv) { var L = grp[lv], on = L.filter(function (c) { return ((PJ.comps || {})[c[0]] || {}).on; }).length;
     return '<details class="wbgr"' + (WBOP[lv] ? ' open' : '') + ' ontoggle="WBOP[' + lv + ']=this.open"><summary><b>' + WBLG[lv] + '</b><small>Ebene ' + lv + '</small><span class="pst' + (on ? ' zusage' : '') + '">' + on + ' / ' + L.length + '</span></summary>' + L.map(wbRow).join('') + '</details>'; }).join(''); }
-function pjComps() { if (!MAP || !Object.keys(MAP).length) { if (!pjComps.l) { pjComps.l = 1; loadMap().then(pjDraw, function () {}); } }
+// Weitere Ligen und Landespokale automatisch aus den Ligadaten (neue Bundesländer): gleiche Ebene + gleicher Name → vorhandener Eintrag, sonst neuer Eintrag
+var WBDYN = null, WBLAND = ['Baden-Württemberg', 'Bayern', 'Hessen', 'Nordrhein-Westfalen', 'Rheinland-Pfalz', 'Thüringen'];
+function wbKl(r) { var k = String(r.klasse || '').replace(/ \(Verband\)$/, ''), vb = r.verband; if (k === 'Verbandsliga') return vb === 'Mittelrhein' ? 'Mittelrheinliga' : vb === 'Westfalen' ? 'Westfalenliga' : vb === 'Berlin' ? 'Berlin-Liga' : vb === 'Brandenburg' ? 'Brandenburgliga' : k; if (k === 'Landesliga' && vb === 'Sachsen') return 'Sachsenliga'; if (k === 'Saarland-Liga') return 'Saarlandliga'; return k; }
+function wbDyn() { if (WBDYN) return; WBDYN = 'load'; var all = [], page = function (o) { return fetch(SB.url + '/rest/v1/ligen_staffeln?select=ebene,klasse,verband&aktiv=eq.true&ebene=gte.6&order=id', { headers: sbHeaders({ Range: o + '-' + (o + 999) }) }).then(function (r) { return r.json(); }).then(function (r) { all = all.concat(r || []); return (r || []).length === 1000 ? page(o + 1000) : all; }); };
+  page(0).then(function (rows) { var VL = (typeof MGR !== 'undefined' && MGR.VB_LAND) || {}, by = {}, lands = {};
+    rows.forEach(function (r) { var nm = wbKl(r), key = r.ebene + '|' + nm, L = VL[r.verband] || []; (by[key] = by[key] || { e: r.ebene, n: nm, l: {} }); L.forEach(function (x) { by[key].l[x] = 1; lands[x] = 1; }); });
+    var liga = WBC[1][3], ex = {}; liga.forEach(function (c) { var lv = +(/^Ebene (\d+)/.exec(c[2]) || [])[1]; ex[lv + '|' + c[1]] = c; });
+    Object.keys(by).sort(function (a, b) { return by[a].e - by[b].e || by[a].n.localeCompare(by[b].n); }).forEach(function (key) { var b = by[key], c = ex[key], ls = Object.keys(b.l).sort(); if (!ls.length) return;
+      if (c) { var old = c[2].replace(/^Ebene \d+ · /, '').split(', '); ls.forEach(function (x) { if (old.indexOf(x) < 0) old.push(x); }); c[2] = 'Ebene ' + b.e + ' · ' + old.sort().join(', '); }
+      else liga.push(['x' + b.e + '_' + b.n.toLowerCase().replace(/[^a-z0-9]+/g, ''), b.n, 'Ebene ' + b.e + ' · ' + ls.join(', ')]); });
+    var pok = WBC[2][3], kp = pok.pop(); Object.keys(lands).sort().forEach(function (l) { if (WBLAND.indexOf(l) < 0) { WBLAND.push(l); pok.push(['bp' + (WBLAND.length - 1), 'Bitburger Pokal', l]); } }); pok.push(kp);
+    WBDYN = 1; if (PJSEC === 'wettbewerbe') pjDraw(); }).catch(function () { WBDYN = null; }); }
+function pjComps() { wbDyn(); if (!MAP || !Object.keys(MAP).length) { if (!pjComps.l) { pjComps.l = 1; loadMap().then(pjDraw, function () {}); } }
   return '<div class="wbg">' + WBC.map(function (g) { var on = g[3].filter(function (c) { return ((PJ.comps || {})[c[0]] || {}).on; }).length; return '<div class="wbc"><h4>' + g[1] + ' ' + g[2] + '<span class="pst zusage">' + on + ' / ' + g[3].length + '</span></h4>' + wbList(g) + '</div>'; }).join('') + '</div>'; }
 // ---------- Partner & Koop: Deutschland → Bundesländer → Kreise
 var PJPK = [['sponsor', 'Hauptsponsor'], ['kit', 'Ausstatter'], ['insta', 'Instagram-Partner'], ['other', 'Sonstiges']];

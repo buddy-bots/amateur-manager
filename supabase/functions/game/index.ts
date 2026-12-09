@@ -46,7 +46,7 @@ const ligCache: Record<string, { at: number; st: any[] }> = {};
 async function verbandStaffeln(verband: string) {
   const c = ligCache[verband];
   if (c && Date.now() - c.at < 600_000) return c.st;
-  const vbs = verband === 'Rheinland' || verband === 'Südwest' ? [verband, 'RV Südwest', 'DFB'] : ['Baden', 'Südbaden', 'Württemberg'].includes(verband) ? [verband, 'Oberliga BW', 'RV Südwest', 'DFB'] : verband === 'Bayern' ? [verband, 'DFB'] : verband === 'Hessen' ? [verband, 'RV Südwest', 'DFB'] : verband === 'Thüringen' ? [verband, 'RV Nordost', 'DFB'] : [verband, 'RV West', 'DFB'];
+  const vbs = verband === 'Rheinland' || verband === 'Südwest' ? [verband, 'RV Südwest', 'DFB'] : ['Baden', 'Südbaden', 'Württemberg'].includes(verband) ? [verband, 'Oberliga BW', 'RV Südwest', 'DFB'] : verband === 'Bayern' ? [verband, 'DFB'] : verband === 'Hessen' ? [verband, 'RV Südwest', 'DFB'] : ['Thüringen', 'Berlin', 'Brandenburg', 'Mecklenburg-Vorpommern', 'Sachsen', 'Sachsen-Anhalt'].includes(verband) ? [verband, 'RV Nordost', 'DFB'] : verband === 'Saarland' ? [verband, 'RV Südwest', 'DFB'] : [verband, 'RV West', 'DFB'];
   const st: any[] = []; let error: any = null;
   for (let o = 0; o < 20000; o += 1000) { const r = await admin.from('ligen_staffeln').select('id, ebene, klasse, name, gebiet').in('verband', vbs).eq('aktiv', true).order('id').range(o, o + 999); if (r.error) { error = r.error; break; } st.push(...(r.data || [])); if ((r.data || []).length < 1000) break; }
   if (error || !st.length) throw new HttpError(500, 'Ligadaten nicht verfügbar.');

@@ -136,7 +136,7 @@ async function ligenImport(ref: string) {
       for (const t of s.teams) if (!t.id) t.id = hid(s.id + '|' + t.n);
       const own = s.teams.filter((t: any) => { if (seen[t.id] || /\bzg\.?\s*$/i.test(String(t.n).trim())) return false; seen[t.id] = 1; return true; });
       const eb = s.ebene || (v.start || 5) + order.indexOf(s.skn);
-      if (own.length < 4 || eb > 11) { drop.push(s.id); continue; }
+      if (own.length < 4 || eb > 11 || /\b(7er|9er|Kleinfeld|Freizeit)/i.test(String(s.n))) { drop.push(s.id); continue; } // Kleinfeld- und Freizeitligen gehören nicht in die Ligenpyramide
       S.push({ id: s.id, saison: d.season, verband: v.name, ebene: s.ebene || (v.start || 5) + order.indexOf(s.skn), klasse: s.skn, name: MGR.ligaName(ligStaffel(s.n, s.gn, v.name)), name_fd: s.n, gebiet: s.gn, updated_at: now });
       for (const t of own) { const g = MGR.geoFind(orte, part, ligTeam(t.n), v.name, s.gn); T.push({ id: t.id, staffel_id: s.id, verein_id: t.club, name: ligTeam(t.n), name_fd: t.n, rang: t.r | 0, zone: t.z || '', lat: g ? g[0] : null, lon: g ? g[1] : null, updated_at: now }); }
     }

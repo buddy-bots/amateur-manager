@@ -357,6 +357,30 @@ async function svOwn(plan: string) {
     ['Edge-Function-Aufrufe', Number(o.fn_calls) || 0, pro ? 2000000 : 500000, '', fnNote],
   ] };
 }
+// Admin › Marketing: öffentliche Kanaldaten (YouTube-Kanalseite, Instagram-Vorschau) für die Kanal-Analyse
+async function kanalDaten(ch: string, name: string) {
+  const h = name.replace(/^@/, '').replace(/^https?:\/\/[^/]+\//, '').replace(/[/?#].*$/, '').trim();
+  if (!/^[A-Za-z0-9._-]{2,40}$/.test(h)) throw new HttpError(400, 'Kanalname fehlt.');
+  const get = async (u: string, ua: string) => { try { const c = new AbortController(); const t = setTimeout(() => c.abort(), 9000); const r = await fetch(u, { headers: { 'User-Agent': ua, 'Accept-Language': 'de-DE,de;q=0.9' }, signal: c.signal }); clearTimeout(t); return { s: r.status, t: r.ok ? await r.text() : '' }; } catch (_e) { return { s: 0, t: '' }; } };
+  const num = (x: string) => { const m = String(x || '').replace(/ /g, ' ').match(/([\d.,]+)\s*(Mio|Tsd|K|M)?/i); if (!m) return null; let v = parseFloat(m[1].replace(/\.(?=\d{3}\b)/g, '').replace(',', '.')); const u = (m[2] || '').toLowerCase(); if (u === 'mio' || u === 'm') v *= 1e6; else if (u === 'tsd' || u === 'k') v *= 1e3; return Math.round(v); };
+  const unq = (x: string) => { try { return JSON.parse('"' + x + '"'); } catch (_e) { return x; } };
+  if (ch === 'yt') {
+    const r = await get('https://www.youtube.com/@' + h + '/about', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36');
+    if (!r.t) return { ok: true, exists: r.s === 404 ? false : null, status: r.s };
+    const sub = r.t.match(/"subscriberCountText":\{"accessibility":\{"accessibilityData":\{"label":"([^"]+)"/) || r.t.match(/"subscriberCountText":"([^"]+)"/) || r.t.match(/([\d.,]+\s*(?:Mio\.?|Tsd\.?)?)\s*Abonnenten/);
+    const vid = r.t.match(/"videoCountText":"([^"]+)"/) || r.t.match(/"videosCountText":\{"runs":\[\{"text":"([^"]+)"/) || r.t.match(/([\d.,]+)\s*Videos/);
+    const desc = r.t.match(/"channelMetadataRenderer":\{"title":"[^"]*","description":"((?:[^"\\]|\\.)*)"/);
+    const view = r.t.match(/"viewCountText":"([^"]+)"/);
+    return { ok: true, exists: true, followers: sub ? num(sub[1]) : null, posts: vid ? num(vid[1]) : null, views: view ? num(view[1]) : null, bio: desc ? unq(desc[1]) : '', links: [...new Set((r.t.match(/https?:\\?\/\\?\/[^"\\ ]*amateur-manager\.de[^"\\ ]*/g) || []).map((x) => x.replace(/\\\//g, '/')))].slice(0, 5) };
+  }
+  const r = await get('https://www.instagram.com/' + h + '/', 'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)');
+  if (!r.t) return { ok: true, exists: r.s === 404 ? false : null, status: r.s };
+  const og = (r.t.match(/<meta[^>]+property="og:description"[^>]+content="([^"]*)"/) || r.t.match(/<meta[^>]+content="([^"]*)"[^>]+property="og:description"/) || [])[1] || '';
+  const d = og.replace(/&quot;/g, '"').replace(/&#x27;|&#39;/g, "'").replace(/&amp;/g, '&');
+  const f = d.match(/([\d.,]+\s*(?:Mio\.?|Tsd\.?|[KM])?)\s*(?:Follower|Followers)/i), po = d.match(/([\d.,]+\s*(?:Tsd\.?|K)?)\s*(?:Beiträge|Posts)/i);
+  const bio = (d.split(/ - |: „|: "/).slice(1).join(' - ') || '').replace(/["“”]$/, '');
+  return { ok: true, exists: !!og || null, followers: f ? num(f[1]) : null, posts: po ? num(po[1]) : null, bio, links: [...new Set(r.t.match(/https?:\/\/[^"' <]*amateur-manager\.de[^"' <]*/g) || [])].slice(0, 5) };
+}
 // Admin › Lizenzen: Kontaktdaten eines Vereins von fussball.de (Adresse, Ansprechpartner, Website) und E-Mail von der Vereins-Website (Startseite / Impressum)
 async function vereinKontakt(vid: string) {
   if (!/^[0-9A-Z]{20,40}$/.test(vid)) throw new HttpError(400, 'Vereins-ID fehlt.');
@@ -653,6 +677,7 @@ async function handle(req: Request, userId: string, body: any) {
     await admin.from('profiles').update({ signup_src: src }).eq('id', userId).is('signup_src', null); return { ok: true }; }
   if (op === 'refMission') return await refMission(userId, profile, String(body.k || ''));
   if (op === 'srvKeySet' || op === 'srvUsage') { if (!profile.is_admin) throw new HttpError(403, 'Nur für Admins.'); return await svAdmin(op, body); }
+  if (op === 'kanalAnalyse') { if (!profile.is_admin) throw new HttpError(403, 'Nur für Admins.'); return await kanalDaten(String(body.ch || ''), String(body.name || '')); }
   if (op === 'vereinKontakt') { if (!profile.is_admin) throw new HttpError(403, 'Nur für Admins.'); return await vereinKontakt(String(body.vid || '')); }
   if (op === 'refAdmin') { if (!profile.is_admin) throw new HttpError(403, 'Nur für Admins.'); return await refAdmin(String(body.add || ''), String(body.label || ''), userId); }
   const saveId = String(body.saveId || '');

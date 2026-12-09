@@ -565,7 +565,11 @@ var BLAND = {
   'Brandenburg': { vb: ['Brandenburg', 'RV Nordost'], k: 'BB', ab: 'FLB', c: ['#d4202a', '#ffffff', '#ffffff'] },
   'Mecklenburg-Vorpommern': { vb: ['Mecklenburg-Vorpommern', 'RV Nordost'], k: 'MV', ab: 'LFV', c: ['#0a4ea2', '#ffffff', '#f2c200'] },
   'Sachsen': { vb: ['Sachsen', 'RV Nordost'], k: 'SN', ab: 'SFV', c: ['#ffffff', '#2a8a3e', '#ffffff'], tc: '#2a8a3e' },
-  'Sachsen-Anhalt': { vb: ['Sachsen-Anhalt', 'RV Nordost'], k: 'ST', ab: 'FSA', c: ['#111111', '#f6c400', '#111111'] }
+  'Sachsen-Anhalt': { vb: ['Sachsen-Anhalt', 'RV Nordost'], k: 'ST', ab: 'FSA', c: ['#111111', '#f6c400', '#111111'] },
+  'Niedersachsen': { vb: ['Niedersachsen', 'RV Nord'], k: 'NI', ab: 'NFV', c: ['#111111', '#d4202a', '#f2c200'] },
+  'Bremen': { vb: ['Bremen', 'RV Nord'], k: 'HB', ab: 'BFV', c: ['#d4202a', '#ffffff', '#d4202a'] },
+  'Hamburg': { vb: ['Hamburg', 'RV Nord'], k: 'HH', ab: 'HFV', c: ['#d4202a', '#ffffff', '#ffffff'] },
+  'Schleswig-Holstein': { vb: ['Schleswig-Holstein', 'RV Nord'], k: 'SH', ab: 'SHFV', c: ['#0a4ea2', '#ffffff', '#d4202a'] }
 };
 function cpLands() { return (CP.land ? [CP.land] : Object.keys(BLAND)).map(encodeURIComponent).join(','); }
 function cpVbs() { var L = BLAND[CP.land]; if (L) return L.vb; var a = []; Object.keys(BLAND).forEach(function (k) { a = a.concat(BLAND[k].vb); }); return a; }
@@ -616,7 +620,7 @@ function cpKreisDraw() {
 // Spielklasse ohne Staffel/Gruppe: alle Kreisliga-A-Staffeln eines Kreises zusammen usw.
 // 1. Mannschaft = kein II/III/2/3 … am Ende
 function firstTeam(n) { return !/\s(II|III|IV|V|VI|[2-9])\.?$/.test(String(n || '').trim()); }
-function ligaKl(st) { var k = String(st.klasse || st.name || '').replace(/ \(Verband\)$/, ''), vb = st.verband; if (k === 'Verbandsliga') k = vb === 'Mittelrhein' ? 'Mittelrheinliga' : vb === 'Westfalen' ? 'Westfalenliga' : vb === 'Berlin' ? 'Berlin-Liga' : vb === 'Brandenburg' ? 'Brandenburgliga' : 'Verbandsliga'; else if (k === 'Landesliga' && vb === 'Sachsen') k = 'Sachsenliga'; else if (k === 'Saarland-Liga') k = 'Saarlandliga'; if (/^(Oberliga|Regionalliga|3\. Liga|2\. Bundesliga|Bundesliga)/.test(st.name || '') && !/^(Kreisliga|Bezirksliga|Landesliga)/.test(k)) return st.name; return k; }
+function ligaKl(st) { var k = String(st.klasse || st.name || '').replace(/ \(Verband\)$/, ''), vb = st.verband; if (k === 'Verbandsliga') k = vb === 'Mittelrhein' ? 'Mittelrheinliga' : vb === 'Westfalen' ? 'Westfalenliga' : vb === 'Berlin' ? 'Berlin-Liga' : vb === 'Brandenburg' ? 'Brandenburgliga' : vb === 'Hamburg' ? 'Oberliga Hamburg' : vb === 'Bremen' ? 'Bremen-Liga' : 'Verbandsliga'; else if (k === 'Landesliga' && vb === 'Sachsen') k = 'Sachsenliga'; else if (k === 'Saarland-Liga') k = 'Saarlandliga'; if (/^(Oberliga|Regionalliga|3\. Liga|2\. Bundesliga|Bundesliga)/.test(st.name || '') && !/^(Kreisliga|Bezirksliga|Landesliga)/.test(k)) return st.name; return k; }
 function mapRedraw() {
   var el = $('#demapf'); if (!el) return;
   if (CP.land) {
@@ -643,7 +647,7 @@ function cpCounts() {
 // Karte (modern, schräg von oben): Übersicht mit schwebenden spielbaren Ländern; Klick auf ein Land zoomt hinein und zeigt die Fußballkreise
 var MAPK = 0.74, MAPLIFT = 16, AIRL = [];
 // Versatz der Länder-Wappen, damit sich kleine bzw. umschlossene Länder nicht überdecken
-var MAPBOFF = { Berlin: [38, -34], Brandenburg: [-12, 26], Sachsen: [6, 22], Saarland: [-26, 30], 'Rheinland-Pfalz': [8, -26], 'Thüringen': [0, 22], 'Sachsen-Anhalt': [0, -14] };
+var MAPBOFF = { 'Schleswig-Holstein': [0, -14], Hamburg: [42, 8], Bremen: [-50, 2], Niedersachsen: [12, 32], Berlin: [38, -34], Brandenburg: [-12, 26], Sachsen: [6, 22], Saarland: [-26, 30], 'Rheinland-Pfalz': [8, -26], 'Thüringen': [0, 22], 'Sachsen-Anhalt': [0, -14] };
 function mapXY(lat, lon) { var p = DEMAP.p; return [(lon * p[3] - p[0]) * p[2], ((-lat) - p[1]) * p[2] * MAPK]; }
 function kName(k) { return String(k).replace(/ \(K\)$/, '').replace(/Dinslak$/, 'Dinslaken').replace(/Kaiserslaut\./, 'Kaiserslautern').replace(/Bamberg\/Bayreuth\/Kulmb\./, 'Bamberg/Bayreuth/Kulmbach').replace(/Lichtenf\./, 'Lichtenfels').replace(/Tirschenr\./, 'Tirschenreuth'); }
 function pathBox(d) { var n = d.match(/-?\d+(\.\d+)?/g).map(Number), x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (var i = 0; i + 1 < n.length; i += 2) { x0 = Math.min(x0, n[i]); x1 = Math.max(x1, n[i]); y0 = Math.min(y0, n[i + 1]); y1 = Math.max(y1, n[i + 1]); } return [x0, y0 * MAPK, x1, y1 * MAPK]; }

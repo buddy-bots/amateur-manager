@@ -6,6 +6,7 @@
 <script>/* Tablet/Handy: aufwendige Effekte abschalten, damit es flüssig läuft */ try { if (window.matchMedia && matchMedia('(pointer:coarse)').matches) document.documentElement.classList.add('lowfx'); } catch (e) {}</script>
 <script>/* Handy: im Spiel gleiche Ansicht wie Tablet/PC – einfach reinzoomen; Startseite bleibt handyoptimiert */ window.amVP = function (game) { try { var w = Math.min(screen.width, screen.height); if (w >= 700) return; var m = document.querySelector('meta[name=viewport]'), c = game ? 'width=1300, viewport-fit=cover' : 'width=device-width, initial-scale=1, viewport-fit=cover'; if (m.getAttribute('content') !== c) m.setAttribute('content', c); } catch (e) {} };</script>
 <link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" href="/icon-180.png">
 <link rel="apple-touch-icon" href="/icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">

@@ -364,7 +364,7 @@ async function vereinKontakt(vid: string) {
   const get = async (u: string) => { try { const c = new AbortController(); const t = setTimeout(() => c.abort(), 8000); const r = await fetch(u, { headers: UA, signal: c.signal, redirect: 'follow' }); clearTimeout(t); return r.ok ? await r.text() : ''; } catch (_e) { return ''; } };
   const txt = (h: string) => h.replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
   const html = await get('https://www.fussball.de/verein/-/id/' + vid);
-  const val = (label: string) => { const m = html.match(new RegExp('<div class="value">([\\s\\S]{0,400}?)</div>\\s*<div class="label">' + label + '</div>')); return m ? txt(m[1]) : ''; };
+  const val = (label: string) => { const m = html.match(new RegExp('<div class="value">((?:(?!<div class="value">)[\\s\\S]){0,400}?)</div>\\s*<div class="label">' + label + '</div>')); return m ? txt(m[1]) : ''; };
   const out: Record<string, string> = { adresse: val('Adresse'), person: val('Ansprechpartner'), web: '', mail: '' };
   const wm = html.match(/<div class="value">\s*<a href="(https?:\/\/[^"]+)"[^>]*>[^<]*<\/a>\s*<\/div>\s*<div class="label">Website<\/div>/); if (wm) out.web = wm[1];
   if (out.web) { const bad = /(fussball\.de|example|sentry|wixpress|domain\.)/i; const find = (h: string) => { const ms = (h.replace(/&#64;|\[at\]|\(at\)/gi, '@').match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g) || []).filter((x) => !bad.test(x) && !/\.(png|jpg|gif|webp|svg)$/i.test(x)); return ms[0] || ''; };

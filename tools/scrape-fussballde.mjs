@@ -4,7 +4,7 @@ import { writeFileSync, mkdirSync } from 'node:fs';
 
 const SAISON = process.env.SAISON || '2627';
 // [Mandant, Name, Ebene der obersten Verbandsliga]
-const VERB = [[23, 'Mittelrhein', 5], [22, 'Niederrhein', 5], [21, 'Westfalen', 5], [41, 'Rheinland', 6], [42, 'Südwest', 6], [31, 'Bayern', 4], [32, 'Baden', 6], [33, 'Südbaden', 6], [35, 'Württemberg', 6], [34, 'Hessen', 5], [65, 'Thüringen', 6], [69, 'RV Nordost', 4], [43, 'Saarland', 6], [66, 'Berlin', 6], [61, 'Brandenburg', 6], [62, 'Mecklenburg-Vorpommern', 6], [63, 'Sachsen', 6], [64, 'Sachsen-Anhalt', 6]];
+const VERB = [[23, 'Mittelrhein', 5], [22, 'Niederrhein', 5], [21, 'Westfalen', 5], [41, 'Rheinland', 6], [42, 'Südwest', 6], [31, 'Bayern', 4], [32, 'Baden', 6], [33, 'Südbaden', 6], [35, 'Württemberg', 6], [34, 'Hessen', 5], [65, 'Thüringen', 6], [69, 'RV Nordost', 4], [43, 'Saarland', 6], [66, 'Berlin', 6], [61, 'Brandenburg', 6], [62, 'Mecklenburg-Vorpommern', 6], [63, 'Sachsen', 6], [64, 'Sachsen-Anhalt', 6], ['01', 'Niedersachsen', 5], ['02', 'Bremen', 5], ['03', 'Hamburg', 5], ['04', 'Schleswig-Holstein', 5]]; // Nord-Verbände: Mandanten zweistellig mit führender Null
 // Oberliga Baden-Württemberg steht bei fussball.de unter Württemberg, gilt aber für alle drei BW-Verbände
 const OBW = { id: 35, name: 'Oberliga BW', start: 5, klassen: {}, staffeln: [] };
 const UA = 'Mozilla/5.0 (compatible; AmateurManagerDataBot/1.0; +https://amateur-manager.de)';
@@ -84,6 +84,13 @@ if (OBW.staffeln.length) result.verbaende.push(OBW);
   // Staffel-IDs der Saison 2026/27 (bei neuer Saison anpassen)
   await add('031D0NRQ3O000004VS5489BUVUR5FS5A-G', 'Regionalliga Südwest', 'Regionalliga', 4);
   await add('031DMS4JCO000009VS5489BUVUR5FS5A-G', 'Oberliga Rheinland-Pfalz/Saar', 'Oberliga', 5);
+  result.verbaende.push(V);
+}
+// Überregional für den Norden: Regionalliga Nord (Ebene 4)
+{
+  const V = { id: 89, name: 'RV Nord', start: 4, klassen: {}, staffeln: [] };
+  const html = await get('https://www.fussball.de/ajax.actual.table/-/staffel/030RDEI0IO000009VS5489BUVSEBP30S-G', false); const teams = html ? parseTable(html) : [];
+  V.staffeln.push({ id: '030RDEI0IO000009VS5489BUVSEBP30S-G', n: 'Regionalliga Nord', sk: 'Regionalliga', skn: 'Regionalliga', g: '', gn: 'Deutschland', teams, ebene: 4 });
   result.verbaende.push(V);
 }
 mkdirSync('data', { recursive: true });

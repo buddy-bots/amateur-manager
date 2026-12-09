@@ -46,7 +46,7 @@ const ligCache: Record<string, { at: number; st: any[] }> = {};
 async function verbandStaffeln(verband: string) {
   const c = ligCache[verband];
   if (c && Date.now() - c.at < 600_000) return c.st;
-  const vbs = verband === 'Rheinland' || verband === 'Südwest' ? [verband, 'RV Südwest', 'DFB'] : ['Baden', 'Südbaden', 'Württemberg'].includes(verband) ? [verband, 'Oberliga BW', 'RV Südwest', 'DFB'] : verband === 'Bayern' ? [verband, 'DFB'] : verband === 'Hessen' ? [verband, 'RV Südwest', 'DFB'] : ['Thüringen', 'Berlin', 'Brandenburg', 'Mecklenburg-Vorpommern', 'Sachsen', 'Sachsen-Anhalt'].includes(verband) ? [verband, 'RV Nordost', 'DFB'] : verband === 'Saarland' ? [verband, 'RV Südwest', 'DFB'] : [verband, 'RV West', 'DFB'];
+  const vbs = verband === 'Rheinland' || verband === 'Südwest' ? [verband, 'RV Südwest', 'DFB'] : ['Baden', 'Südbaden', 'Württemberg'].includes(verband) ? [verband, 'Oberliga BW', 'RV Südwest', 'DFB'] : verband === 'Bayern' ? [verband, 'DFB'] : verband === 'Hessen' ? [verband, 'RV Südwest', 'DFB'] : ['Thüringen', 'Berlin', 'Brandenburg', 'Mecklenburg-Vorpommern', 'Sachsen', 'Sachsen-Anhalt'].includes(verband) ? [verband, 'RV Nordost', 'DFB'] : verband === 'Saarland' ? [verband, 'RV Südwest', 'DFB'] : ['Niedersachsen', 'Bremen', 'Hamburg', 'Schleswig-Holstein'].includes(verband) ? [verband, 'RV Nord', 'DFB'] : [verband, 'RV West', 'DFB'];
   const st: any[] = []; let error: any = null;
   for (let o = 0; o < 20000; o += 1000) { const r = await admin.from('ligen_staffeln').select('id, ebene, klasse, name, gebiet').in('verband', vbs).eq('aktiv', true).order('id').range(o, o + 999); if (r.error) { error = r.error; break; } st.push(...(r.data || [])); if ((r.data || []).length < 1000) break; }
   if (error || !st.length) throw new HttpError(500, 'Ligadaten nicht verfügbar.');
@@ -68,10 +68,10 @@ async function regFor(teamId: string) {
   if (!t || !(t as any).ligen_staffeln) throw new HttpError(400, 'Mannschaft nicht gefunden.');
   if (!(t as any).aktiv) throw new HttpError(400, 'Diese Mannschaft ist nicht spielbar.');
   let verband = (t as any).ligen_staffeln.verband;
-  if (['DFB', 'RV West', 'RV Südwest', 'Oberliga BW', 'RV Nordost'].includes(verband)) {
+  if (['DFB', 'RV West', 'RV Südwest', 'Oberliga BW', 'RV Nordost', 'RV Nord'].includes(verband)) {
     // Überregionale Liga: Verband über die eigenen Zweitmannschaften, sonst über den Fußballkreis des Ortes
     let vb = '';
-    if ((t as any).verein_id) { const { data: o } = await admin.from('ligen_teams').select('ligen_staffeln!inner(verband)').eq('verein_id', (t as any).verein_id).not('ligen_staffeln.verband', 'in', '("DFB","RV West","RV Südwest","Oberliga BW","RV Nordost")').limit(1); vb = (o?.[0] as any)?.ligen_staffeln?.verband || ''; }
+    if ((t as any).verein_id) { const { data: o } = await admin.from('ligen_teams').select('ligen_staffeln!inner(verband)').eq('verein_id', (t as any).verein_id).not('ligen_staffeln.verband', 'in', '("DFB","RV West","RV Südwest","Oberliga BW","RV Nordost","RV Nord")').limit(1); vb = (o?.[0] as any)?.ligen_staffeln?.verband || ''; }
     if (!vb && (t as any).kreis) { const { data: ks } = await admin.from('ligen_staffeln').select('verband').eq('gebiet', 'Kreis ' + (t as any).kreis).limit(1); vb = (ks?.[0] as any)?.verband || ''; }
     if (!vb && verband === 'RV Südwest') vb = 'Südwest';
     if (!vb) throw new HttpError(400, 'Dieser Verein liegt (noch) nicht in einem spielbaren Bundesland.');
@@ -153,7 +153,7 @@ async function ligenImport(ref: string) {
   const stG: Record<string, string> = {}, stV: Record<string, string> = {}; S.forEach((x) => { stG[x.id] = x.gebiet || ''; stV[x.id] = x.verband; });
   const clubK: Record<string, string> = {}, cen: Record<string, [number, number, number, string]> = {};
   T.forEach((t) => { const g = stG[t.staffel_id]; if (!/^Kreis /.test(g)) return; const k = g.replace(/^Kreis\s+/, ''); if (t.verein_id && !clubK[t.verein_id]) clubK[t.verein_id] = k; if (t.lat) { const c = (cen[k] = cen[k] || [0, 0, 0, stV[t.staffel_id]]); c[0] += t.lat; c[1] += t.lon; c[2]++; } });
-  const overall = (vb: string) => vb === 'RV Südwest' || vb === 'RV West' || vb === 'DFB' || vb === 'Oberliga BW' || vb === 'RV Nordost';
+  const overall = (vb: string) => vb === 'RV Südwest' || vb === 'RV West' || vb === 'DFB' || vb === 'Oberliga BW' || vb === 'RV Nordost' || vb === 'RV Nord';
   const kLand: Record<string, string> = {}; Object.keys(cen).forEach((k) => { kLand[k] = (MGR.VB_LAND[cen[k][3]] || [])[0] || ''; });
   const near = (lat: number, lon: number, vb: string, land?: string) => { let b = '', bd = 1e9; for (const k of Object.keys(cen)) { const c = cen[k]; if (land ? kLand[k] !== land : (!overall(vb) && c[3] !== vb)) continue; const d = (c[0] / c[2] - lat) ** 2 + (c[1] / c[2] - lon) ** 2; if (d < bd) { bd = d; b = k; } } return b && (!overall(vb) || bd < 0.12) ? b : null; };
   T.forEach((t) => { const vb = stV[t.staffel_id]; const po = MGR.PRO_ORT[t.name]; t.kreis = (t.verein_id && clubK[t.verein_id]) || (t.lat ? near(t.lat, t.lon, vb, po ? po[1] : vb === 'Oberliga BW' ? 'Baden-Württemberg' : undefined) : null); t.land = overall(vb) ? (po ? po[1] : (t.kreis ? kLand[t.kreis] || null : null)) : ((MGR.VB_LAND[vb] || [])[0] || null); });

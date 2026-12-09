@@ -1003,7 +1003,7 @@ var MGR = (function () {
   // Aus allen Staffeln eines Verbands die Kette für eine gewählte Mannschaft bauen:
   // je Ebene die Staffel, in die man (geografisch) auf- bzw. absteigen würde, plus Nachbarstaffeln als Reserve.
   // st: [{ id, ebene, klasse, name, gebiet, teams: [{ id, verein_id, name, zone }] }]
-  var SHORTN = { Verbandsliga: { Mittelrhein: 'Mittelrheinliga', Westfalen: 'Westfalenliga', Berlin: 'Berlin-Liga', Brandenburg: 'Brandenburgliga' }, Landesliga: { Sachsen: 'Sachsenliga' }, Oberliga: { Hamburg: 'Oberliga Hamburg', Niedersachsen: 'Oberliga Niedersachsen', 'Schleswig-Holstein': 'Oberliga Schleswig-Holstein' }, 'Saarland-Liga': { Saarland: 'Saarlandliga' } };
+  var SHORTN = { Verbandsliga: { Mittelrhein: 'Mittelrheinliga', Westfalen: 'Westfalenliga', Berlin: 'Berlin-Liga', Brandenburg: 'Brandenburgliga', Hamburg: 'Oberliga Hamburg', Bremen: 'Bremen-Liga' }, Landesliga: { Sachsen: 'Sachsenliga' }, 'Saarland-Liga': { Saarland: 'Saarlandliga' } };
   function buildReg(verband, st, teamId) {
     var own = null, ownT = null;
     st = st.filter(function (x) { return x.teams && x.teams.length >= 4; });
@@ -4397,6 +4397,6 @@ var STOCKS = [['MAST', 'Mainstahl AG', 23.02, 0.03, '#009999'], ['VESP', 'Vega S
   // Ab Regionalliga (Ebene 1–4) grundsätzlich gesperrt – Amateur Manager, keine Profi-/Lizenzvereine
   var LIGA_LVL = { 1: 999, 2: 999, 3: 999, 4: 999 };
   // Gebiet einheitlich: in Württemberg und Südbaden sind die Bezirke die unterste Ebene (= Fußballkreis)
-  function gebietNorm(vb, g) { g = String(g || ''); if (vb === 'Württemberg' || vb === 'Südbaden') { if (/^Bezirk /.test(g)) return g.replace(/^Bezirk /, 'Kreis '); if (vb === 'Südbaden' && g && !/^(Kreis |Südbaden)/.test(g)) return 'Kreis ' + g; } return g; }
+  function gebietNorm(vb, g) { g = String(g || ''); if (vb === 'Hamburg') return g.replace(/^Kreisebene /, 'Kreis ').replace(/^Bezirksebene /, 'Bezirk '); if (vb === 'Württemberg' || vb === 'Südbaden') { if (/^Bezirk /.test(g)) return g.replace(/^Bezirk /, 'Kreis '); if (vb === 'Südbaden' && g && !/^(Kreis |Südbaden)/.test(g)) return 'Kreis ' + g; } return g; }
   return { skInfo: skInfo, SKL: SKL, PERS: SKPERS, IPN: IPN, WVN: WVN, EINN: EINN, applyCfg: applyCfg, cfgInfo: cfgInfo, _injT: function (n) { var e = { heal: 0 }, c = {}; for (var i = 0; i < n; i++) { var d = injDays(e), nm = injName(d); c[nm] = (c[nm] || 0) + 1; } return c; }, ligaName: ligaName, gebietNorm: gebietNorm, LIGA_LVL: LIGA_LVL, VB_LAND: VB_LAND, PRO_ORT: PRO_ORT, dOf: dOf, buildReg: buildReg, rx: rxPub, clubTown: clubTown, geoIndex: geoIndex, geoFind: geoFind, leagueView: wrapD(leagueView), teamSquad: wrapD(teamSquad), oppInfo: wrapD(oppInfo), tableBefore: wrapD(tableBefore), normalize: normalize, newGame: newGame, act: wrapD(actW), view: wrapD(view), summary: wrapD(summary), FEATURES: FEATURES, XPLV: XPLV, levelOf: levelOf, ACH: ACH, SPONS: SPONS, featLvl: featLvl, FORMS: FORMS, DPN: DPN, GRP: GRP, SHOP: SHOP, _int: { simDay: simDay, table: table, xiAvg: xiAvg, mw: mw, eff: eff, natLvl: natLvl } };
 })();

@@ -1219,5 +1219,18 @@
     "_https://www.fussball.de/spieltagsuebersicht/nofv-oberliga-sued-deutschland-oberliga-herren-saison2627-deutschland/-/staffel/0316DLRBR8000009VS5489BUVSBBVPEU-G": "NOFV-Oberliga Süd"
    }
   }
+ },
+ "nord2": {
+  "hints": [
+   "MandantId",
+   "Mandant=",
+   "mandantspez/false/stats/4",
+   "mandantspez/false/stats/8",
+   "mandantspez/false/stats/5"
+  ],
+  "club": {
+   "url": "/verein/praxishilfen",
+   "hints": []
+  }
  }
 }

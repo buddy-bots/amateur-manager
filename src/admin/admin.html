@@ -162,6 +162,11 @@ nav.arail button .chev{display:none}nav.arail.open button .chev{display:block;ma
 .wbr.on{border-color:rgba(143,200,82,.4)}
 .wbm{display:flex;align-items:center;gap:8px}.wba{margin-top:7px;padding-left:12px}
 .wba input{flex:1;min-width:0;padding:6px 9px}
+.wbgr{margin:0 0 6px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)}
+.wbgr>summary{cursor:pointer;display:flex;align-items:center;gap:8px;padding:9px 10px;list-style:none}.wbgr>summary::-webkit-details-marker{display:none}
+.wbgr>summary:before{content:'▸';color:#9aa79b;transition:transform .15s}.wbgr[open]>summary:before{transform:rotate(90deg)}
+.wbgr>summary small{color:#9aa79b;font-size:11px;white-space:nowrap}.wbgr>summary .pst{margin-left:auto;white-space:nowrap}.wbgr>summary b{white-space:nowrap}.wbgr>.wbr{margin:0 8px 6px}
+.wba input{font-size:16px}
 .wbav{flex:none;width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.08);border:1px dashed rgba(191,227,176,.45);display:flex;align-items:center;justify-content:center;cursor:pointer;overflow:hidden;color:#bfe3b0;font-size:16px}
 .wbav img{width:100%;height:100%;object-fit:cover}.wbav input{display:none}
 .wbn{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.2}.wbn b{font-size:13px}.wbn small{font-size:10.5px;color:#9aa79b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

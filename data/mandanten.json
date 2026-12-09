@@ -1112,5 +1112,112 @@
     }
    }
   }
+ },
+ "nord": {
+  "39_2627_1": {
+   "arten": [
+    "A-Junioren",
+    "B-Junioren",
+    "C-Junioren",
+    "Frauen",
+    "B-Juniorinnen"
+   ],
+   "herren": null,
+   "klassen": null,
+   "gebiete": null
+  },
+  "39_2526_1": {
+   "arten": [
+    "A-Junioren",
+    "B-Junioren",
+    "C-Junioren",
+    "Frauen",
+    "B-Juniorinnen"
+   ],
+   "herren": null,
+   "klassen": null,
+   "gebiete": null
+  },
+  "39_2526_2": {
+   "arten": [
+    "A-Junioren",
+    "B-Junioren",
+    "C-Junioren",
+    "Frauen",
+    "B-Juniorinnen",
+    "C-Juniorinnen"
+   ],
+   "herren": null,
+   "klassen": null,
+   "gebiete": null
+  }
+ },
+ "ueber": {
+  "29_4_0123456789ABCDEF0123456700004010": {
+   "klasse": "Regionalliga",
+   "staffeln": {
+    "_https://www.fussball.de/spieltagsuebersicht/regionalliga-west-deutschland-regionalliga-west-herren-saison2627-deutschland/-/staffel/031253DN8G000005VS5489BTVT51B5B5-G": "Regionalliga West"
+   }
+  },
+  "49_4_0123456789ABCDEF0123456700004010": {
+   "klasse": "Regionalliga",
+   "staffeln": {
+    "_https://www.fussball.de/spieltagsuebersicht/regionalliga-suedwest-deutschland-regionalliga-suedwest-herren-saison2627-deutschland/-/staffel/031D0NRQ3O000004VS5489BUVUR5FS5A-G": "Regionalliga Südwest"
+   }
+  },
+  "49_6_0123456789ABCDEF0123456700004010": {
+   "klasse": "Oberliga",
+   "staffeln": {
+    "_https://www.fussball.de/spieltagsuebersicht/herren-oberliga-rheinland-pfalz-saar-deutschland-oberliga-herren-saison2627-deutschland/-/staffel/031DMS4JCO000009VS5489BUVUR5FS5A-G": "Herren Oberliga Rheinland-Pfalz/Saar"
+   }
+  },
+  "69_4_0123456789ABCDEF0123456700004010": {
+   "klasse": "Regionalliga",
+   "staffeln": {
+    "_https://www.fussball.de/spieltagsuebersicht/regionalliga-nordost-deutschland-regionalliga-nordost-herren-saison2627-deutschland/-/staffel/0316DK36HK000009VS5489BUVSBBVPEU-G": "Regionalliga Nordost"
+   }
+  },
+  "69_6_0123456789ABCDEF0123456700004010": {
+   "klasse": "Oberliga",
+   "staffeln": {
+    "_https://www.fussball.de/spieltagsuebersicht/nofv-oberliga-nord-deutschland-oberliga-herren-saison2627-deutschland/-/staffel/0316DLRBJC00000AVS5489BUVSBBVPEU-G": "NOFV-Oberliga Nord",
+    "_https://www.fussball.de/spieltagsuebersicht/nofv-oberliga-sued-deutschland-oberliga-herren-saison2627-deutschland/-/staffel/0316DLRBR8000009VS5489BUVSBBVPEU-G": "NOFV-Oberliga Süd"
+   }
+  },
+  "89_1_0123456789ABCDEF0123456700004010": {
+   "klasse": "Bundesliga",
+   "staffeln": {
+    "_https://www.fussball.de/spieltagsuebersicht/bundesliga-deutschland-bundesliga-herren-saison2627-deutschland/-/staffel/031BFREJC800001BVS5489BUVUR5FS5A-G": "Bundesliga"
+   }
+  },
+  "89_2_0123456789ABCDEF0123456700004010": {
+   "klasse": "2.Bundesliga",
+   "staffeln": {
+    "_https://www.fussball.de/spieltagsuebersicht/2bundesliga-deutschland-2bundesliga-herren-saison2627-deutschland/-/staffel/031BG5ESP800000TVS5489BUVUR5FS5A-G": "2.Bundesliga"
+   }
+  },
+  "89_43_0123456789ABCDEF0123456700004010": {
+   "klasse": "3.Liga",
+   "staffeln": {
+    "_https://www.fussball.de/spieltagsuebersicht/3liga-deutschland-3liga-herren-saison2627-deutschland/-/staffel/031BH6P20G00000HVS5489BUVUR5FS5A-G": "3.Liga"
+   }
+  },
+  "89_4_0123456789ABCDEF0123456700004010": {
+   "klasse": "Regionalliga",
+   "staffeln": {
+    "_https://www.fussball.de/spieltagsuebersicht/regionalliga-nord-deutschland-regionalliga-nord-herren-saison2627-deutschland/-/staffel/030RDEI0IO000009VS5489BUVSEBP30S-G": "Regionalliga Nord",
+    "_https://www.fussball.de/spieltagsuebersicht/regionalliga-nordost-deutschland-regionalliga-nordost-herren-saison2627-deutschland/-/staffel/0316DK36HK000009VS5489BUVSBBVPEU-G": "Regionalliga Nordost",
+    "_https://www.fussball.de/spieltagsuebersicht/regionalliga-suedwest-deutschland-regionalliga-suedwest-herren-saison2627-deutschland/-/staffel/031D0NRQ3O000004VS5489BUVUR5FS5A-G": "Regionalliga Südwest",
+    "_https://www.fussball.de/spieltagsuebersicht/regionalliga-west-deutschland-regionalliga-west-herren-saison2627-deutschland/-/staffel/031253DN8G000005VS5489BTVT51B5B5-G": "Regionalliga West"
+   }
+  },
+  "89_6_0123456789ABCDEF0123456700004010": {
+   "klasse": "Oberliga",
+   "staffeln": {
+    "_https://www.fussball.de/spieltagsuebersicht/herren-oberliga-rheinland-pfalz-saar-deutschland-oberliga-herren-saison2627-deutschland/-/staffel/031DMS4JCO000009VS5489BUVUR5FS5A-G": "Herren Oberliga Rheinland-Pfalz/Saar",
+    "_https://www.fussball.de/spieltagsuebersicht/nofv-oberliga-nord-deutschland-oberliga-herren-saison2627-deutschland/-/staffel/0316DLRBJC00000AVS5489BUVSBBVPEU-G": "NOFV-Oberliga Nord",
+    "_https://www.fussball.de/spieltagsuebersicht/nofv-oberliga-sued-deutschland-oberliga-herren-saison2627-deutschland/-/staffel/0316DLRBR8000009VS5489BUVSBBVPEU-G": "NOFV-Oberliga Süd"
+   }
+  }
  }
 }

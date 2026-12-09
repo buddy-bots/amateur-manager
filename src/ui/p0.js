@@ -118,7 +118,11 @@ function game(op, body) {
 }
 // Einladungslink: ?ref=CODE merken und nach der Anmeldung einmal dem Einladenden zuordnen
 (function () { var m = /[?&]ref=([A-Za-z0-9-]{4,24})/.exec(location.search); if (m) { try { localStorage.setItem('am_ref', m[1].toUpperCase()); } catch (e) {} history.replaceState(null, '', location.pathname + location.search.replace(/([?&])ref=[^&]*&?/, '$1').replace(/[?&]$/, '')); } })();
-function refTry() { var c = null; try { c = localStorage.getItem('am_ref'); } catch (e) {} if (!c) return; game('refClaim', { code: c }).then(function () { try { localStorage.removeItem('am_ref'); } catch (e) {} }, function () {}); }
+// Herkunft (Instagram, YouTube, WhatsApp …): ?src= oder utm_source, sonst die verweisende Seite – nur der erste Besuch zählt
+(function () { var m = /[?&](?:src|utm_source)=([a-z]{2,20})/i.exec(location.search), r = document.referrer || '', s = m ? m[1].toLowerCase() : /instagram\./.test(r) ? 'instagram' : /youtube\.|youtu\.be/.test(r) ? 'youtube' : /whatsapp\.|wa\.me/.test(r) ? 'whatsapp' : /tiktok\./.test(r) ? 'tiktok' : /facebook\.|fb\./.test(r) ? 'facebook' : /discord\./.test(r) ? 'discord' : ''; try { if (s && !localStorage.getItem('am_src')) localStorage.setItem('am_src', s); } catch (e) {} })();
+var POLLS_OPEN = []; function pollSeen() { try { return JSON.parse(localStorage.getItem('am_pollseen') || '{}') || {}; } catch (e) { return {}; } }
+function srcTry() { var s = null; try { s = localStorage.getItem('am_src'); } catch (e) {} if (!s) return; game('srcSet', { src: s }).then(function () { try { localStorage.removeItem('am_src'); } catch (e) {} }, function () {}); }
+function refTry() { srcTry(); var c = null; try { c = localStorage.getItem('am_ref'); } catch (e) {} if (!c) return; game('refClaim', { code: c }).then(function () { try { localStorage.removeItem('am_ref'); } catch (e) {} }, function () {}); }
 // Aktionen laufen nacheinander (nie zwei gleichzeitig), damit nichts verloren geht
 var ACTQ = Promise.resolve(), BUSY = 0;
 function serverAct(action, params) {
@@ -186,7 +190,8 @@ var API = {
     since = Number(since) || 0; var iso = new Date(since).toISOString(), me = SESSION.user.id;
     var q1 = rest('wa_messages?select=id,from_user,to_user,body,read_at,created_at&or=' + encodeURIComponent('(created_at.gt."' + iso + '",read_at.is.null)') + '&order=created_at.asc&limit=500');
     var q2 = rest('feedback_tickets?select=id,ticket_no,message,answer,answered_at,answer_read_at,created_at&user_id=eq.' + me + '&order=created_at.asc&limit=200'); // nur eigene Tickets (Admin sieht sonst alle)
-    return Promise.all([q1, q2, Object.keys(WA_NAMES).length ? null : managers()]).then(function (a) { if ((a[0] || []).some(function (m) { return !WA_NAMES[m.from_user] || !WA_NAMES[m.to_user]; })) return managers().then(function () { return a; }); return a; }).then(function (a) {
+    var q3 = Promise.all([rest('dev_polls?select=id,question,kind,options,created_at&target=eq.callup&closed=is.false&order=created_at.asc&limit=50'), rest('dev_poll_answers?select=poll_id,answer,created_at&user_id=eq.' + me)]).catch(function () { return [[], []]; }); // Umfragen vom Entwickler
+    return Promise.all([q1, q2, Object.keys(WA_NAMES).length ? null : managers(), q3]).then(function (a) { if ((a[0] || []).some(function (m) { return !WA_NAMES[m.from_user] || !WA_NAMES[m.to_user]; })) return managers().then(function () { return a; }); return a; }).then(function (a) {
       var out = [];
       (a[0] || []).forEach(function (m) { var mine = m.from_user === me, ts = Date.parse(m.created_at); if (ts <= since && (mine || m.read_at)) return; out.push({ id: 'w' + m.id, ts: ts, mine: mine, other: WA_NAMES[mine ? m.to_user : m.from_user] || '?', text: m.body, read: !!m.read_at || mine }); });
       (a[1] || []).forEach(function (t) {
@@ -194,6 +199,10 @@ var API = {
         if (ts > since) out.push({ id: 'fb' + t.id, ts: ts, mine: true, other: DEV_NAME, text: t.message, read: true, ticket: tk });
         if (t.answer) { var at = Date.parse(t.answered_at) || ts + 1000; if (at > since || !t.answer_read_at) out.push({ id: 'fa' + t.id, ts: at, mine: false, other: DEV_NAME, text: t.answer, read: !!t.answer_read_at, ticket: tk }); }
       });
+      var P3 = a[3] || [[], []], ans = {}, seen = pollSeen(); (P3[1] || []).forEach(function (x) { ans[x.poll_id] = x; }); POLLS_OPEN = [];
+      (P3[0] || []).forEach(function (p) { var ts = Date.parse(p.created_at), A = ans[p.id], opt = p.kind === 'choice' ? (p.options || []) : []; if (!A) POLLS_OPEN.push(p);
+        if (ts > since || (!A && !seen[p.id])) out.push({ id: 'pq' + p.id, ts: ts, mine: false, other: DEV_NAME, text: '📊 Umfrage: ' + p.question + (opt.length ? ' – ' + opt.map(function (o, i) { return (i + 1) + ') ' + o; }).join(' · ') + ' – Antworte mit der Nummer.' : ' – Antworte einfach hier im Chat.'), read: !!A || !!seen[p.id] });
+        if (A) { var at = Date.parse(A.created_at); if (at > since) out.push({ id: 'pa' + p.id, ts: at, mine: true, other: DEV_NAME, text: A.answer, read: true }); } });
       flMsgs().forEach(function (m) { if (m.ts > since || !m.read) out.push(m); });
       out.sort(function (x, y) { return x.ts - y.ts; });
       return { ok: true, msgs: out, now: Date.now() };
@@ -201,6 +210,9 @@ var API = {
   },
   apiWaSend: function (tok, toName, text) {
     text = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 500); if (!text) return Promise.reject(new Error('Leere Nachricht.'));
+    if (toName === DEV_NAME && POLLS_OPEN.length) { var pl = POLLS_OPEN[POLLS_OPEN.length - 1], op = pl.kind === 'choice' ? (pl.options || []) : null, ax = text; // offene Umfrage: die nächste Nachricht ist die Antwort (bei Bausteinen nur eine gültige Wahl)
+      if (op) { var nn = /^\s*(\d{1,2})\b/.exec(text), hit = nn && op[+nn[1] - 1] ? op[+nn[1] - 1] : op.filter(function (o) { return String(o).toLowerCase() === text.toLowerCase(); })[0]; ax = hit || null; }
+      if (ax) return rest('dev_poll_answers', { method: 'POST', body: { poll_id: pl.id, answer: String(ax).slice(0, 500) } }).then(function () { POLLS_OPEN.pop(); return { ok: true, ts: Date.now() }; }); }
     if (toName === DEV_NAME) return rest('feedback_tickets', { method: 'POST', body: { user_id: SESSION.user.id, message: text } }).then(function () { return { ok: true, ts: Date.now() }; });
     var to = WA_IDS[toName]; if (!to) return Promise.reject(new Error('Manager nicht gefunden.'));
     var talked = Object.keys(WA.msgs || {}).some(function (k) { var m = WA.msgs[k]; return m.other === toName && !m.mine; }); // wer mir schreibt, dem darf ich antworten
@@ -209,6 +221,7 @@ var API = {
   },
   apiWaRead: function (tok, withName) {
     var now = new Date().toISOString();
+    if (withName === DEV_NAME) { var sn = pollSeen(); POLLS_OPEN.forEach(function (p) { sn[p.id] = 1; }); try { localStorage.setItem('am_pollseen', JSON.stringify(sn)); } catch (e) {} }
     if (withName === DEV_NAME) return rest('feedback_tickets?user_id=eq.' + SESSION.user.id + '&answer=not.is.null&answer_read_at=is.null', { method: 'PATCH', body: { answer_read_at: now } }).then(function () { return { ok: true }; });
     var other = WA_IDS[withName]; if (!other) return Promise.resolve({ ok: true });
     return rest('wa_messages?from_user=eq.' + other + '&to_user=eq.' + SESSION.user.id + '&read_at=is.null', { method: 'PATCH', body: { read_at: now } }).then(function () { return { ok: true }; });
@@ -297,6 +310,7 @@ function applyMedia(D, rows) {
   D.privImg = {}; D.relImgs = []; D.media = { gif: [], kauf: [], verkauf: [], verl: [], hintergrund: [] };
   (rows || []).forEach(function (m) {
     var i = m.key.indexOf('.'); if (i < 1) return; var g = m.key.slice(0, i), k = m.key.slice(i + 1), u = mediaUrl(m.path);
+    if (g === 'club') { (D.clubLogo = D.clubLogo || {})[k] = u; return; } // Vereinslogo mit Lizenz (Admin › Lizenzen)
     if (D.imgs[g]) D.imgs[g][k] = u;
     if (m.key === 'app.favicon') { ['icon', 'apple-touch-icon'].forEach(function (rl) { var l = document.querySelector('link[rel="' + rl + '"]'); if (!l) { l = document.createElement('link'); l.rel = rl; document.head.appendChild(l); } l.href = u; }); } // Favicon aus dem Admin
     else if (g === 'ausbau') { if (D.items && D.items[k]) D.items[k].img = u; }

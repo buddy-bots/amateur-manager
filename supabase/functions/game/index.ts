@@ -357,6 +357,21 @@ async function svOwn(plan: string) {
     ['Edge-Function-Aufrufe', Number(o.fn_calls) || 0, pro ? 2000000 : 500000, '', fnNote],
   ] };
 }
+// Admin › Lizenzen: Kontaktdaten eines Vereins von fussball.de (Adresse, Ansprechpartner, Website) und E-Mail von der Vereins-Website (Startseite / Impressum)
+async function vereinKontakt(vid: string) {
+  if (!/^[0-9A-Z]{20,40}$/.test(vid)) throw new HttpError(400, 'Vereins-ID fehlt.');
+  const UA = { 'User-Agent': 'Mozilla/5.0 (compatible; AmateurManagerAdmin/1.0; +https://amateur-manager.de)', 'Accept-Language': 'de-DE' };
+  const get = async (u: string) => { try { const c = new AbortController(); const t = setTimeout(() => c.abort(), 8000); const r = await fetch(u, { headers: UA, signal: c.signal, redirect: 'follow' }); clearTimeout(t); return r.ok ? await r.text() : ''; } catch (_e) { return ''; } };
+  const txt = (h: string) => h.replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
+  const html = await get('https://www.fussball.de/verein/-/id/' + vid);
+  const val = (label: string) => { const m = html.match(new RegExp('<div class="value">([\\s\\S]{0,400}?)</div>\\s*<div class="label">' + label + '</div>')); return m ? txt(m[1]) : ''; };
+  const out: Record<string, string> = { adresse: val('Adresse'), person: val('Ansprechpartner'), web: '', mail: '' };
+  const wm = html.match(/<div class="value">\s*<a href="(https?:\/\/[^"]+)"[^>]*>[^<]*<\/a>\s*<\/div>\s*<div class="label">Website<\/div>/); if (wm) out.web = wm[1];
+  if (out.web) { const bad = /(fussball\.de|example|sentry|wixpress|domain\.)/i; const find = (h: string) => { const ms = (h.replace(/&#64;|\[at\]|\(at\)/gi, '@').match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g) || []).filter((x) => !bad.test(x) && !/\.(png|jpg|gif|webp|svg)$/i.test(x)); return ms[0] || ''; };
+    const home = await get(out.web); out.mail = find(home);
+    if (!out.mail) { const im = home.match(/href="([^"]*impressum[^"]*)"/i); if (im) { try { out.mail = find(await get(new URL(im[1], out.web).href)); } catch (_e) { /* ungültiger Link */ } } } }
+  return { ok: true, ...out };
+}
 async function svAdmin(op: string, body: any) {
   if (op === 'srvKeySet') {
     const p = String(body.provider || ''); if (!SV_PROV.includes(p)) throw new HttpError(400, 'Unbekannter Anbieter.');
@@ -544,7 +559,7 @@ async function handle(req: Request, userId: string, body: any) {
   }
   try { await refreshMedia(); } catch (_e) { /* Bilder sind optional */ }
   try { await refreshCfg(body && body.op === 'cfgReload'); } catch (_e) { /* Vorgaben sind optional */ }
-  const { data: profile } = await admin.from('profiles').select('id, display_name, xp, terms_accepted_at, patch_note_accepted_at, is_admin, bonus, created_at, access_at, access_until, birth_year').eq('id', userId).single();
+  const { data: profile } = await admin.from('profiles').select('id, display_name, xp, terms_accepted_at, patch_note_accepted_at, is_admin, bonus, created_at, access_at, access_until, birth_year, signup_src').eq('id', userId).single();
   if (!profile) throw new HttpError(403, 'Profil fehlt.');
   // Entwicklermodus: nur Admin oder im Admin markierte Spieler (team_flags.devmode)
   { let dm = !!profile.is_admin; if (!dm) { const { data: tfx } = await admin.from('team_flags').select('devmode').eq('user_id', userId).maybeSingle(); dm = !!(tfx && tfx.devmode); } (profile as any).devOk = dm; }
@@ -633,8 +648,12 @@ async function handle(req: Request, userId: string, body: any) {
 
   if (op === 'refInfo') return await refInfo(userId, profile);
   if (op === 'refClaim') return await refClaim(userId, profile, String(body.code || ''));
+  if (op === 'srcSet') { // Herkunft eines neuen Spielers, nur einmal und nur in den ersten 14 Tagen
+    const src = String(body.src || '').toLowerCase(); if (!['instagram', 'youtube', 'whatsapp', 'tiktok', 'facebook', 'discord'].includes(src) || profile.signup_src || Date.now() - new Date(profile.created_at).getTime() > 14 * 864e5) return { ok: false };
+    await admin.from('profiles').update({ signup_src: src }).eq('id', userId).is('signup_src', null); return { ok: true }; }
   if (op === 'refMission') return await refMission(userId, profile, String(body.k || ''));
   if (op === 'srvKeySet' || op === 'srvUsage') { if (!profile.is_admin) throw new HttpError(403, 'Nur für Admins.'); return await svAdmin(op, body); }
+  if (op === 'vereinKontakt') { if (!profile.is_admin) throw new HttpError(403, 'Nur für Admins.'); return await vereinKontakt(String(body.vid || '')); }
   if (op === 'refAdmin') { if (!profile.is_admin) throw new HttpError(403, 'Nur für Admins.'); return await refAdmin(String(body.add || ''), String(body.label || ''), userId); }
   const saveId = String(body.saveId || '');
   if (!/^[0-9a-f-]{36}$/.test(saveId)) throw new HttpError(400, 'Spielstand fehlt.');

@@ -1358,7 +1358,7 @@ function jvIntro() { jvBar(); try { if (sessionStorage.getItem('jvIntro')) retur
   var tick = setInterval(function () { var f = Math.min(1, (Date.now() - t0) / D); pe.style.width = Math.round(f * 100) + '%'; var s2 = Math.min(steps.length - 1, Math.floor(f * steps.length)); if (s2 !== k) { k = s2; le.textContent = steps[k]; } if (f >= 1) { clearInterval(tick); setTimeout(function () { w.classList.add('out'); setTimeout(function () { w.remove(); }, 700); }, 500); } }, 60);
   w.onclick = function () { w.classList.add('out'); setTimeout(function () { w.remove(); }, 700); }; }
 function jvBar() { if ($('#jvbar')) return; var b = document.createElement('div'); b.id = 'jvbar'; b.innerHTML = '<span class="jvd"></span><b>Jarvis</b><button id="jvmic" title="Einmal zuhören – z. B. „Öffne Balancing“, „Wie viele Spieler?“, „Was ist offen?“" onclick="jvListen(this)">🎙️</button><button id="jvon" title="Dauerhaft zuhören: Jarvis reagiert, wenn du „Jarvis …“ sagst" onclick="jvAlways()">👂</button><button title="Diese Seite erklären" onclick="jvExplain()">ℹ️</button>';
-  var sr = document.querySelector('header.atop .asearch'); if (sr) sr.parentNode.insertBefore(b, sr); else document.body.appendChild(b);
+  var rl = document.querySelector('nav.arail'), sr = document.querySelector('header.atop .asearch'); if (rl && innerWidth > 760) rl.appendChild(b); else if (sr) sr.parentNode.insertBefore(b, sr); else document.body.appendChild(b); // Desktop: Jarvis unten im Menü
   try { if (localStorage.getItem('jvAlways') === '1') setTimeout(function () { jvAlways(true); }, 800); } catch (e) { } }
 // Dauerhaft zuhören: läuft weiter, bis es ausgeschaltet wird; reagiert nur auf Sätze mit „Jarvis“
 var JVC = null, JVCON = false;
@@ -1394,3 +1394,6 @@ function jvCmd(q) { var s2 = q.toLowerCase(), o = (window.HUBD || {}).o || {};
   var hit = ADMS.filter(function (x) { return x[1].toLowerCase().split(/\s+/).some(function (w) { return w.length > 3 && s2.indexOf(w) >= 0; }); })[0]; if (hit) { nav(hit[0]); return jvSay(hit[1].split(' ')[0] + ' geöffnet.'); }
   if (/hub|übersicht|start/.test(s2)) { nav('over'); return jvSay('Projekt-Hub geöffnet.'); }
   jvSay('Das habe ich nicht verstanden. Du kannst zum Beispiel sagen: Öffne Balancing, wie viele Spieler, was ist offen, oder erkläre die Seite.'); }
+
+// Desktop: eigener Bereich (Name, Profilbild) und Suche oben ins aufgeklappte Menü
+(function admRailTop() { if (innerWidth <= 760) return; var r = document.querySelector('nav.arail'), u = document.querySelector('header.atop .auser'), q = document.querySelector('header.atop .asearch'); if (!r) return; if (q) r.insertBefore(q, r.firstChild); if (u) r.insertBefore(u, r.firstChild); })();

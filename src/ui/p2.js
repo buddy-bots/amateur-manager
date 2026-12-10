@@ -110,9 +110,7 @@ function mSheetClose() { var w = $('#msheetw'); if (w) w.remove(); }
 function navClick(gk, btn) {
   var g = GROUPS.filter(function (x) { return x[0] === gk; })[0]; if (!g) return;
   if (!g[2]) { go(gk); return; }
-  // Handy: Untermenü als großes Auswahlfenster statt Dropdown (Dropdown war auf echten Handys nicht erreichbar)
-  if (Math.min(screen.width, screen.height) < 700) { var oldd = $('.dd'); if (oldd) oldd.remove();
-    pop('<h2>' + esc(g[1]) + '</h2><div class="vstack" style="gap:10px;margin-top:8px">' + g[2].map(function (s) { var lk = s[2] && !has(s[2]); return '<button class="' + (ST.tab === s[0] ? 'pri' : '') + '" style="font-size:20px;padding:16px 18px;text-align:left;' + (lk ? 'opacity:.6' : '') + '" onclick="closePop();go(\'' + s[0] + '\')">' + (lk ? '🔒 ' : '') + esc(s[1]) + (lk ? ' <span class="xs muted">ab Level ' + MGR.featLvl(s[2]) + '</span>' : '') + (featNew(s[2]) ? ' <span class="newb">NEU</span>' : '') + '</button>'; }).join('') + '<button class="ghost" style="font-size:18px;padding:12px" onclick="closePop()">Schließen</button></div>'); return; }
+  // Handy zeigt das PC-Layout – deshalb überall dasselbe Dropdown
   var b = document.querySelector('#tabs button[data-g="' + gk + '"]') || btn; var r = b.getBoundingClientRect();
   var old = $('.dd'); if (old) { var same = old.getAttribute('data-g') === gk; old.remove(); if (same) return; }
   var dd = document.createElement('div'); dd.className = 'dd'; dd.setAttribute('data-g', gk); dd.style.left = Math.max(4, Math.min((document.documentElement.clientWidth || window.innerWidth) - 210, r.left + window.scrollX)) + 'px'; /* Layout-Breite statt innerWidth: iPhone meldet beim Reinzoomen nur den sichtbaren Ausschnitt */ dd.style.top = (r.bottom + window.scrollY + 6) + 'px';

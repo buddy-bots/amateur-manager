@@ -930,14 +930,15 @@ body.hasmbar #tabs{display:none!important}
 #pop>.x{z-index:8}
 .L4kc #kittab{display:flex;flex-wrap:wrap}.L4kc #kittab button{flex:1 1 auto;font-size:12px;padding:6px 8px}
 :root{color-scheme:dark}/* verhindert automatisches Umfärben (z. B. Chrome/Samsung Dunkelmodus auf Android) */
+.kitpalo{all:unset;display:flex;align-items:center;gap:8px;cursor:pointer}
 </style>
 </head>
 <body>
 <div class="wrap" id="app"></div>
 <div id="layer"></div>
 <div id="fxl"></div>
-<script src="engine.js?v=27.5.2"></script>
-<script>var HANDOFF = '', TITLEURL = '', PUBURL = '', VERSION = 'Betaphase · v27.5.2', ENGVER = '27.5.2', PHASE = 'Betaphase';</script>
+<script src="engine.js?v=27.5.3"></script>
+<script>var HANDOFF = '', TITLEURL = '', PUBURL = '', VERSION = 'Betaphase · v27.5.3', ENGVER = '27.5.3', PHASE = 'Betaphase';</script>
 <script>
 
 var LITE = !!(window.matchMedia && (matchMedia('(pointer:coarse)').matches || (navigator.maxTouchPoints > 0 && !matchMedia('(hover:hover)').matches))); try { var _pf = (JSON.parse(localStorage.getItem('svwm_set') || '{}') || {}).perf; if (_pf === 'sd' || _pf === 'hd') LITE = _pf === 'sd'; } catch (e) { } /* Einstellung „Performance“ überschreibt die Geräte-Erkennung */ if (LITE) document.documentElement.classList.add('lite');
@@ -2230,9 +2231,7 @@ function mSheetClose() { var w = $('#msheetw'); if (w) w.remove(); }
 function navClick(gk, btn) {
   var g = GROUPS.filter(function (x) { return x[0] === gk; })[0]; if (!g) return;
   if (!g[2]) { go(gk); return; }
-  // Handy: Untermenü als großes Auswahlfenster statt Dropdown (Dropdown war auf echten Handys nicht erreichbar)
-  if (Math.min(screen.width, screen.height) < 700) { var oldd = $('.dd'); if (oldd) oldd.remove();
-    pop('<h2>' + esc(g[1]) + '</h2><div class="vstack" style="gap:10px;margin-top:8px">' + g[2].map(function (s) { var lk = s[2] && !has(s[2]); return '<button class="' + (ST.tab === s[0] ? 'pri' : '') + '" style="font-size:20px;padding:16px 18px;text-align:left;' + (lk ? 'opacity:.6' : '') + '" onclick="closePop();go(\'' + s[0] + '\')">' + (lk ? '🔒 ' : '') + esc(s[1]) + (lk ? ' <span class="xs muted">ab Level ' + MGR.featLvl(s[2]) + '</span>' : '') + (featNew(s[2]) ? ' <span class="newb">NEU</span>' : '') + '</button>'; }).join('') + '<button class="ghost" style="font-size:18px;padding:12px" onclick="closePop()">Schließen</button></div>'); return; }
+  // Handy zeigt das PC-Layout – deshalb überall dasselbe Dropdown
   var b = document.querySelector('#tabs button[data-g="' + gk + '"]') || btn; var r = b.getBoundingClientRect();
   var old = $('.dd'); if (old) { var same = old.getAttribute('data-g') === gk; old.remove(); if (same) return; }
   var dd = document.createElement('div'); dd.className = 'dd'; dd.setAttribute('data-g', gk); dd.style.left = Math.max(4, Math.min((document.documentElement.clientWidth || window.innerWidth) - 210, r.left + window.scrollX)) + 'px'; /* Layout-Breite statt innerWidth: iPhone meldet beim Reinzoomen nur den sichtbaren Ausschnitt */ dd.style.top = (r.bottom + window.scrollY + 6) + 'px';
@@ -5363,7 +5362,7 @@ function kitSVG(k) { var K = kitD()[k], S0 = K.sh, H0 = K.ho, O0 = K.so, id = 'k
 function kitBox() { var sel = ST.kitSel || 'home';
   return '<div class="box"><h3>👕 Trikots</h3><div class="kitlay"><div><div class="kitstage">' + ['home', 'away', 'gk'].map(function (k) { return '<div class="kitcard kc_' + k + (k === sel ? ' on' : '') + '" onclick="ST.kitSel=\'' + k + '\';kitRedraw(true)"><span class="kited">✎ wird bearbeitet</span><div class="kit3d" id="kit_' + k + '">' + kitSVG(k) + '</div><b class="small">' + KITN[k] + '</b></div>'; }).join('') + '</div></div><div><div class="kitparts kittabs" id="kittab">' + kitTabs() + '</div><div id="kited">' + kitEditor() + '</div><div class="xs muted" style="margin-top:8px">Änderungen werden automatisch gespeichert.</div></div></div></div>'; }
 function kitEditor() { var D0 = kitD(), sel = ST.kitSel || 'home', K = D0[sel], pt = ST.kitPart || 'sh', P0 = K[pt], L = pt === 'sh' ? KITDS : pt === 'ho' ? KITHO : KITSO, sp = (V.mainSp && V.mainSp.firm) || '';
-  var col = function (f, lb) { var cc = ccCols(); return '<div class="kitpal"><div class="kitpalh"><span class="kitpalc" style="background:' + P0[f] + '"></span><b>' + lb + '</b><span class="kitq">' + cc.concat(['#ffffff', '#111111']).filter(function (c, i, A) { return A.map(function (x) { return x.toLowerCase(); }).indexOf(c.toLowerCase()) === i; }).map(function (c) { return '<button class="kitsw1' + (String(P0[f]).toLowerCase() === c.toLowerCase() ? ' on' : '') + '" style="background:' + c + '" title="' + (cc.indexOf(c) >= 0 ? 'Vereinsfarbe' : c) + '" onclick="kitCh(\'' + f + '\',\'' + c + '\')"></button>'; }).join('') + '</span></div>' + cWheel(P0[f], 'kitCh(\'' + f + '\',C)') + '</div>'; };
+  var col = function (f, lb) { var cc = ccCols(); return '<div class="kitpal"><div class="kitpalh"><button class="kitpalo" title="Farbe bearbeiten" onclick="ST.kitCol=ST.kitCol===\'' + f + '\'?null:\'' + f + '\';var e=$(\'#kited\');if(e)e.innerHTML=kitEditor()"><span class="kitpalc" style="background:' + P0[f] + '"></span><b>' + lb + '</b> <span class="xs muted">' + (ST.kitCol === f ? '▴' : '✎') + '</span></button><span class="kitq">' + cc.concat(['#ffffff', '#111111']).filter(function (c, i, A) { return A.map(function (x) { return x.toLowerCase(); }).indexOf(c.toLowerCase()) === i; }).map(function (c) { return '<button class="kitsw1' + (String(P0[f]).toLowerCase() === c.toLowerCase() ? ' on' : '') + '" style="background:' + c + '" title="' + (cc.indexOf(c) >= 0 ? 'Vereinsfarbe' : c) + '" onclick="kitCh(\'' + f + '\',\'' + c + '\')"></button>'; }).join('') + '</span></div>' + (ST.kitCol === f ? cWheel(P0[f], 'kitCh(\'' + f + '\',C)') : '') + '</div>'; }; /* Farbrad erst beim Bearbeiten */
   var sel2 = function (lb, cur, opts, fn) { return '<div><div class="small" style="font-weight:800;margin-bottom:5px">' + lb + '</div><select style="width:100%" onchange="' + fn + '">' + opts.map(function (m) { return '<option value="' + m[0] + '"' + (String(cur) === String(m[0]) ? ' selected' : '') + '>' + esc(m[1]) + '</option>'; }).join('') + '</select></div>'; };
   return '<div class="kitedh"><span class="kitdot" style="background:' + K.sh.a + ';box-shadow:inset -8px 0 0 ' + K.sh.b + '"></span><div><small>Du bearbeitest gerade</small><b>' + KITN[sel] + '</b></div></div><div class="kitparts">' + [['sh', '👕 Trikot'], ['ho', '🩳 Hose'], ['so', '🧦 Stutzen']].map(function (x) { return '<button class="' + (pt === x[0] ? 'on' : '') + '" onclick="ST.kitPart=\'' + x[0] + '\';kitRedraw(true)">' + x[1] + '</button>'; }).join('') + '</div>' +
     '<div class="grid g2" style="gap:10px;margin-top:12px">' + sel2('Design', P0.ds, L.map(function (n, i) { return [i, n]; }), 'kitCh(\'ds\',+this.value)') + (pt === 'sh' ? sel2('Kragen', P0.kr || 0, KITKR.map(function (n, i) { return [i, n]; }), 'kitCh(\'kr\',+this.value)') : '<div></div>') + '</div>' +

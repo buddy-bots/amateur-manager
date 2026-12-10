@@ -2,8 +2,9 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
+<meta name="color-scheme" content="dark">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<script>/* Handy: Seite wie am PC in 1600 px Breite aufbauen und verkleinert anzeigen – Zoomen bleibt möglich */(function(){try{if(Math.min(screen.width,screen.height)<700){document.querySelector('meta[name=viewport]').setAttribute('content','width=1600, viewport-fit=cover');}}catch(e){}})();</script>
+<script>/* Handy: Seite wie am PC in 1600 px Breite aufbauen und verkleinert anzeigen – Zoomen bleibt möglich */(function(){try{var t=(window.matchMedia&&matchMedia('(pointer:coarse)').matches)||navigator.maxTouchPoints>0;if(Math.min(screen.width,screen.height)<700||(t&&Math.max(screen.width,screen.height)<1500)){document.querySelector('meta[name=viewport]').setAttribute('content','width=1600, viewport-fit=cover');}}catch(e){}})();</script>
 <script>/* Tablet/Handy: aufwendige Effekte abschalten, damit es flüssig läuft */ try { if (window.matchMedia && matchMedia('(pointer:coarse)').matches) document.documentElement.classList.add('lowfx'); } catch (e) {}</script>
 <script>/* Handy: im Spiel gleiche Ansicht wie Tablet/PC – einfach reinzoomen; Startseite bleibt handyoptimiert */ window.amVP = function (game) { try { var w = Math.min(screen.width, screen.height); if (w >= 700) return; var m = document.querySelector('meta[name=viewport]'), c = game ? 'width=1300, viewport-fit=cover' : 'width=device-width, initial-scale=1, viewport-fit=cover'; if (m.getAttribute('content') !== c) m.setAttribute('content', c); } catch (e) {} };</script>
 <link rel="manifest" href="/manifest.webmanifest">
@@ -928,14 +929,15 @@ body.hasmbar #tabs{display:none!important}
 .duosvg .duol{pointer-events:stroke;cursor:pointer}
 #pop>.x{z-index:8}
 .L4kc #kittab{display:flex;flex-wrap:wrap}.L4kc #kittab button{flex:1 1 auto;font-size:12px;padding:6px 8px}
+:root{color-scheme:dark}/* verhindert automatisches Umfärben (z. B. Chrome/Samsung Dunkelmodus auf Android) */
 </style>
 </head>
 <body>
 <div class="wrap" id="app"></div>
 <div id="layer"></div>
 <div id="fxl"></div>
-<script src="engine.js?v=27.5.1"></script>
-<script>var HANDOFF = '', TITLEURL = '', PUBURL = '', VERSION = 'Betaphase · v27.5.1', ENGVER = '27.5.1', PHASE = 'Betaphase';</script>
+<script src="engine.js?v=27.5.2"></script>
+<script>var HANDOFF = '', TITLEURL = '', PUBURL = '', VERSION = 'Betaphase · v27.5.2', ENGVER = '27.5.2', PHASE = 'Betaphase';</script>
 <script>
 
 var LITE = !!(window.matchMedia && (matchMedia('(pointer:coarse)').matches || (navigator.maxTouchPoints > 0 && !matchMedia('(hover:hover)').matches))); try { var _pf = (JSON.parse(localStorage.getItem('svwm_set') || '{}') || {}).perf; if (_pf === 'sd' || _pf === 'hd') LITE = _pf === 'sd'; } catch (e) { } /* Einstellung „Performance“ überschreibt die Geräte-Erkennung */ if (LITE) document.documentElement.classList.add('lite');

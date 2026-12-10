@@ -14,13 +14,16 @@ function headHTML() {
 function wealthCls() { if (V.wealth < 0) return 'var(--r)'; var p = V.budgetPace; return p.proj >= V.wealth && V.wealth > 0 ? 'var(--g)' : p.proj >= 0 ? 'var(--y)' : 'var(--r)'; }
 function kpiHTML() {
   var P = V.pots;
-  return '<div class="kpi"><small>Stärke</small><b>' + V.xiAvg + '</b><div class="xs muted" style="margin-top:3px">' + (V.rank ? V.rank + '. Platz · ' + V.pts + ' Pkt' : 'Saisonstart') + '</div><div class="xs muted">Amtszeit ' + amtK(V.days) + '</div></div>' +
-    kpiBar('Fans', V.fans, V.stufen.fans, num(V.fanbase) + ' Fans') +
-    '<div class="kpi"><small>Sponsoren</small><b>' + V.sponsBar + '</b>' + bar(V.sponsBar) + '<div class="xs muted" style="margin-top:3px">' + (V.partnerCount != null ? V.partnerCount : (V.sponsorsAll || []).length) + ' Partner</div></div>' +
-    kpiBar('Vorstand', V.board, V.stufen.board) + kpiBar('Moral', V.moral, V.stufen.moral) +
-    '<div class="kpi"><small>Fitness</small><b>' + V.fitness + '</b>' + bar(V.fitness) + '</div>' +
+  return kpiRing('💪', 'Stärke', V.xiAvg, null, (V.rank ? V.rank + '. Platz · ' + V.pts + ' Pkt' : 'Saisonstart')) +
+    kpiRing('📣', 'Fans', V.fans, V.stufen.fans, num(V.fanbase) + ' Fans') +
+    kpiRing('🤝', 'Sponsoren', V.sponsBar, null, (V.partnerCount != null ? V.partnerCount : (V.sponsorsAll || []).length) + ' Partner') +
+    kpiRing('🏛️', 'Vorstand', V.board, V.stufen.board, 'Zufriedenheit') + kpiRing('🔥', 'Moral', V.moral, V.stufen.moral, 'Stimmung im Team') +
+    kpiRing('🏃', 'Fitness', V.fitness, null, 'Ø Kader') +
     '<div class="kpi fin" onclick="go(\'fin\')" style="cursor:pointer"><small>Vereinsvermögen</small><b style="font-size:15px;color:' + wealthCls() + '">' + eurK(V.wealth) + '</b><div class="fl"><span>Bargeld</span><b style="' + (P.cash < 0 ? 'color:var(--r)' : '') + '">' + eurK(P.cash) + '</b></div><div class="fl"><span>Transfer</span><b style="' + (P.tb < 0 ? 'color:var(--r)' : '') + '">' + eurK(P.tb) + '</b></div><div class="fl"><span>Tagesgeld</span><b style="' + (P.sav < 0 ? 'color:var(--r)' : '') + '">' + eurK(P.sav) + '</b></div></div>';
 }
+// Kennzahl als Ring (0–100) mit Farbe nach Wert; Stufe ausgeschrieben statt „St.“
+function kpiRing(ic, t, v, st, sub) { var n = Math.max(0, Math.min(100, +v || 0)), C = 2 * Math.PI * 22, col = n >= 70 ? '#5fbf3a' : n >= 45 ? '#f0c24b' : '#e24b4b';
+  return '<div class="kpi kpr"><div class="kring"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="22" fill="none" stroke="rgba(127,127,127,.2)" stroke-width="5"/><circle cx="26" cy="26" r="22" fill="none" stroke="' + col + '" stroke-width="5" stroke-linecap="round" stroke-dasharray="' + (n / 100 * C).toFixed(1) + ' ' + C.toFixed(1) + '" transform="rotate(-90 26 26)"/></svg><b>' + v + '</b></div><div class="kpt"><small>' + ic + ' ' + t + '</small>' + (st != null ? '<span class="kst" title="Stufe ' + st + ': steigt, wenn der Wert längere Zeit hoch bleibt">Stufe ' + st + '</span>' : '') + (sub ? '<div class="xs muted">' + sub + '</div>' : '') + '</div></div>'; }
 function kpiBar(t, v, st, sub) { return '<div class="kpi"><small>' + t + '</small><b>' + v + '</b><span class="st" title="Stufe">St. ' + st + '</span>' + bar(v) + (sub ? '<div class="xs muted" style="margin-top:3px">' + sub + '</div>' : '') + '</div>'; }
 function compTag(c) { return c === 'liga' ? '<span class="tag liga">Liga</span>' : c === 'test' ? '<span class="tag test">Test</span>' : c === 'rel' ? '<span class="tag rel">Relegation</span>' : '<span class="tag pokal">' + (c === 'kp' ? 'Kreispokal' : c === 'mrp' ? VPN() : c === 'dfb' ? 'PRO Pokal' : 'Pokal') + '</span>'; }
 function calDayHTML(ds, today) {
@@ -293,13 +296,13 @@ function sim(mode) { if (mode === 'match') { try { pileClear(); } catch (e) {} }
 }
 /* ---------- Pressekonferenz */
 function pressSVG() {
-  var logos = [ownLogo(), S && S.reg && S.reg.verband !== 'Mittelrhein' ? VLOGO.dfb : VLOGO.fvm, VLOGO.dfb]; if (V.mainSp) logos.push(spLogo(V.mainSp.firm, true)); if (V.kit && BRANDLOGO[V.kit.brand]) logos.push(BRANDLOGO[V.kit.brand]); var defs = '<defs>' + logos.map(function (u, i) { return '<image id="pl' + i + '" href="' + u + '" width="19" height="19" preserveAspectRatio="xMidYMid meet"/>'; }).join('') + '<clipPath id="hc"><circle cx="200" cy="58" r="21"/></clipPath></defs>';
-  var wall = '<rect width="400" height="118" fill="#f7f7f5"/>'; for (var y = 0; y < 3; y++) for (var x = 0; x < 8; x++) wall += '<use href="#pl' + ((x + y * 2) % logos.length) + '" x="' + (x * 52 + (y % 2 ? 26 : 0) + 4) + '" y="' + (y * 38 + 8) + '"/>';
+  var logos = [ownLogo(), S && S.reg && S.reg.verband !== 'Mittelrhein' ? VLOGO.dfb : VLOGO.fvm, VLOGO.dfb]; if (V.mainSp) logos.push(spLogo(V.mainSp.firm, true)); if (V.kit && BRANDMARK[V.kit.brand]) logos.push('data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 70 52">' + BRANDMARK[V.kit.brand](BRANDDEF[V.kit.brand][2]) + '</svg>')); /* Ausstatter: nur das Zeichen, ohne Schriftzug */ var defs = '<defs>' + logos.map(function (u, i) { return '<image id="pl' + i + '" href="' + u + '" width="30" height="30" preserveAspectRatio="xMidYMid meet"/>'; }).join('') + '<clipPath id="hc"><circle cx="200" cy="58" r="21"/></clipPath><linearGradient id="wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9a6a3e"/><stop offset="1" stop-color="#6b4426"/></linearGradient></defs>';
+  var wall = '<rect width="400" height="118" fill="#f7f7f5"/>'; for (var y = 0; y < 3; y++) for (var x = 0; x < 7; x++) wall += '<use href="#pl' + ((x + y * 2) % logos.length) + '" x="' + (x * 60 + (y % 2 ? 30 : 0) - 6) + '" y="' + (y * 40 + 4) + '"/>';
   var head = '<ellipse cx="200" cy="58" rx="17" ry="20" fill="#e8b48a"/><ellipse cx="183" cy="60" rx="3" ry="5" fill="#dca37a"/><ellipse cx="217" cy="60" rx="3" ry="5" fill="#dca37a"/><path d="M183 52 q0 -20 17 -20 q17 0 17 20 q-4 -9 -17 -9 q-13 0 -17 9z" fill="#3a2a1a"/><path d="M190 54 h6 M204 54 h6" stroke="#3a2a1a" stroke-width="2" stroke-linecap="round"/><circle cx="193" cy="59" r="2" fill="#1a1a1a"/><circle cx="207" cy="59" r="2" fill="#1a1a1a"/><path d="M200 60 q-2 6 1 7" stroke="#c98d63" stroke-width="1.6" fill="none"/><path d="M193 70 q7 5 14 0" stroke="#8a3a2a" stroke-width="2" fill="none" stroke-linecap="round"/>';
   return '<svg viewBox="0 0 400 180" style="display:block;width:100%;border-radius:12px;background:#f7f7f5">' + defs + wall +
     '<path d="M150 150 Q152 92 200 86 Q248 92 250 150z" fill="#1f2a38"/><path d="M188 86 L200 112 L212 86z" fill="#fff"/><path d="M196 90 L204 90 L202 96 L206 124 L200 132 L194 124 L198 96z" fill="#d42a2a"/><path d="M176 92 L196 128 L186 100z M224 92 L204 128 L214 100z" fill="#141d27"/>' +
     '<rect x="193" y="72" width="14" height="16" fill="#e8b48a"/>' + head +
-    '<rect x="0" y="132" width="400" height="48" fill="#2a3a52"/><rect x="0" y="128" width="400" height="8" fill="#3a4d6a"/><text x="200" y="158" text-anchor="middle" font-family="Montserrat,sans-serif" font-weight="800" font-size="13" fill="#fff" letter-spacing="2">PRESSEKONFERENZ</text><text x="200" y="173" text-anchor="middle" font-family="Montserrat,sans-serif" font-size="9.5" fill="#8fc852">' + esc(V.pressTitle || '') + '</text>' +
+    '<rect x="0" y="132" width="400" height="48" fill="url(#wood)"/><path d="M0 144 Q100 140 200 145 T400 143 M0 158 Q120 154 230 159 T400 157 M0 171 Q90 168 190 172 T400 170" stroke="#5a3820" stroke-opacity=".35" stroke-width="1" fill="none"/><rect x="0" y="128" width="400" height="8" fill="#a87547"/>' + (function () { var nm = esc((S && S.club) || ''), w = Math.min(330, 26 + nm.length * 8.6); return '<image href="' + ownLogo() + '" x="' + (200 - w / 2) + '" y="141" width="24" height="24" preserveAspectRatio="xMidYMid meet"/><text x="' + (200 - w / 2 + 30) + '" y="158" font-family="Montserrat,sans-serif" font-weight="800" font-size="13" fill="#fff" letter-spacing="1">' + nm.toUpperCase() + '</text>'; })() +
     [[-62, '#e24b4b'], [-36, '#f0c24b'], [36, '#3d8fe0'], [62, '#ffffff']].map(function (m) { return '<g transform="translate(' + (200 + m[0]) + ' 122)"><rect x="-2.5" y="-4" width="5" height="12" fill="#222"/><circle cx="0" cy="-8" r="6" fill="#333"/><rect x="-6" y="-2" width="12" height="5" fill="' + m[1] + '"/></g>'; }).join('') + '</svg>';
 }
 var PRESS = { step: 0, ans: [] };
@@ -311,17 +314,19 @@ function pressPop() {
 function pressDraw() {
   var Q = V.press[PRESS.step], el = $('#pressQ'); if (!el) return;
   el.innerHTML = '<div class="row sp"><span class="xs muted">Frage ' + (PRESS.step + 1) + ' von ' + V.press.length + '</span><span class="xs muted">Lokalpresse · Radio · Vereins-TV</span></div><h2 style="padding:0;margin:6px 0 12px;animation:fxin .3s">„' + esc(Q[0]) + '“</h2><div class="pqa">' +
-    pick3(Q).map(function (i) { var o = Q[1][i]; return '<button style="text-align:left;padding:12px;min-height:58px" onclick="pressAns(' + i + ')">' + esc(o[0]) + '</button>'; }).join('') + '</div>';
-  popRecenter();
+    pick3(Q).map(function (i) { var o = Q[1][i]; return '<button style="text-align:left;padding:12px;min-height:58px" onclick="pressAns(' + i + ')">' + esc(o[0]) + '</button>'; }).join('') + '</div><div class="pqt"><i id="pqt"></i></div>';
+  popRecenter(); pressTimer();
 }
 // Immer genau drei Antworten (fest je Frage gewählt, Index bleibt der Originalindex)
 function pick3(Q) { var ix = Q[1].map(function (_o, i) { return i; }); if (ix.length <= 3) return ix; var h = 0; String(Q[0]).split('').forEach(function (c) { h = (h * 31 + c.charCodeAt(0)) >>> 0; }); while (ix.length > 3) { ix.splice(h % ix.length, 1); h = Math.floor(h / 7) + 13; } return ix; }
+// 30 Sekunden je Frage: Leiste läuft von grün über gelb nach rot ab, danach geht es ohne Antwort weiter
+function pressTimer() { clearInterval(PRESS.tm); var t0 = Date.now(), D = 30000, step = PRESS.step; PRESS.tm = setInterval(function () { var b = $('#pqt'); if (!b || PRESS.step !== step || PRESS.busy) { clearInterval(PRESS.tm); return; } var f = Math.max(0, 1 - (Date.now() - t0) / D); b.style.width = (f * 100) + '%'; b.style.background = f > .5 ? '#5fbf3a' : f > .2 ? '#f0c24b' : '#e24b4b'; if (f <= 0) { clearInterval(PRESS.tm); pressAns(-1); } }, 100); }
 function pressAns(i) {
-  if (PRESS.busy) return; PRESS.ans.push(i); SND.click();
+  if (PRESS.busy) return; clearInterval(PRESS.tm); PRESS.ans.push(i); SND.click();
   var o = (V.press[PRESS.step][1] || [])[i] || [], FL = { fans: 'Fans', vorstand: 'Vorstand', moral: 'Moral', sponsoren: 'Sponsoren' };
   var fx = String(o[1] || '').split(';').map(function (x) { var m = x.trim().match(/^(\w+):([+-]?\d+)$/); return m && FL[m[1]] ? FL[m[1]] + ' ' + (+m[2] > 0 ? '+' : '') + (+m[2]) : null; }).filter(Boolean);
   var el = $('#pressQ'); if (el) el.querySelectorAll('.pqa button').forEach(function (b, k) { b.disabled = true; if (k === i) b.style.outline = '3px solid #8fc852'; });
-  toast(fx.length ? fx.join(' · ') : 'Keine Auswirkung', false, '🎤 Pressekonferenz – Frage ' + (PRESS.step + 1));
+  toast(i < 0 ? 'Zeit abgelaufen – keine Antwort' : fx.length ? fx.join(' · ') : 'Keine Auswirkung', false, '🎤 Pressekonferenz – Frage ' + (PRESS.step + 1));
   PRESS.busy = true;
   if (PRESS.step + 1 < V.press.length) { setTimeout(function () { PRESS.busy = false; PRESS.step++; pressDraw(); }, 1300); return; }
   setTimeout(function () { PRESS.busy = false; pressFinish(); }, 1300);

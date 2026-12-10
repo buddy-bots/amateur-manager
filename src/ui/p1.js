@@ -370,7 +370,7 @@ function homeInfo() {
 }
 function startScreen() { document.body.classList.remove('gbg');
   V = null; S = null; SAVEID = null; ST.screen = 'start'; stopIg(); try { amVP(false); mbarOff(); } catch (e) {}
-  $('#app').innerHTML = '<div class="titlewrap">' + (typeof VERSION === 'string' && VERSION ? '<div class="verbadge">' + esc(VERSION) + '</div>' : '') + fsBtn('fsstart') + (imgOf('bg', 'publisher') ? '<div class="pubbadge"><img src="' + imgOf('bg', 'publisher') + '" alt="Publisher"></div>' : '') + '' + (function () { var ts = titleSrc(), ph = ts === 'PH'; return '<img class="titleimg' + (ph ? ' ph' : '') + '" src="' + (ph ? TITLEIMG : ts) + '" onload="if(!this.classList.contains(\'ph\'))this.style.opacity=1;titleFit()" onerror="if(this.src!==TITLEIMG){this.classList.remove(\'ph\');this.src=TITLEIMG}" style="opacity:0;transition:opacity .4s" alt="Amateur Manager">'; })() + '' +
+  $('#app').innerHTML = '<div class="titlewrap">' + (typeof VERSION === 'string' && VERSION ? '<div class="verbadge">' + esc(VERSION) + '</div>' : '') + fsBtn('fsstart') + (imgOf('bg', 'publisher') ? '<div class="pubbadge"><img src="' + imgOf('bg', 'publisher') + '" alt="Publisher"></div>' : '') + '' + (function () { var ts = titleSrc(), ph = ts === 'PH'; return '<img class="titlebg" alt="" aria-hidden="true"><img class="titleimg' + (ph ? ' ph' : '') + '" src="' + (ph ? TITLEIMG : ts) + '" onload="if(!this.classList.contains(\'ph\'))this.style.opacity=1;var bg=this.previousSibling;if(bg&&bg.src!==this.src)bg.src=this.src;titleFit()" onerror="if(this.src!==TITLEIMG){this.classList.remove(\'ph\');this.src=TITLEIMG}" style="opacity:0;transition:opacity .4s" alt="Amateur Manager">'; })() + '' +
     '<div class="tbtns"><button class="pri" style="background:var(--g);color:#14200c" onclick="startNew()">Neues Spiel</button><button onclick="startLoad()">Spiel laden</button><button onclick="langPick()" title="Sprache / Language">' + flagImg(LFLAG[(userSet && userSet().lang) || 'de'] || 'de', 16) + '</button></div>' +
     '<div class="legal"><a href="impressum.html" target="_blank">Impressum</a> · <a href="datenschutz.html" target="_blank">Datenschutz</a> · <a href="agb.html" target="_blank">AGB</a> · <span title="Logos, Wappen, Grafiken und Bilder wurden mit KI erstellt">🤖 Grafiken mit KI erstellt</span></div></div>';
 }
@@ -538,7 +538,7 @@ function modePop() {
   pop('<h2>Spielmodus wählen</h2><div class="modes">' +
     card('⚽', 'Single Mode', 'Übernimm einen Verein und führe ihn nach oben.', true, 'closePop();newGameSetup()') +
     card('🏗️', 'Create a Club', 'Gründe deinen eigenen Verein und starte ganz unten.', false) +
-    card('🤝', 'Multiplayer', 'Spiele gegen deine Freunde – live und gegeneinander.', false) + '</div>', { white: true });
+    card('🤝', 'Multiplayer', 'Spiele gegen deine Freunde – live und gegeneinander.', false) + '</div>', { white: true, cls: 'pgl' });
 }
 function newGameSetup() {
   var lv = levelOf(ME.xp), sl = MGR.featLvl('spielertrainer'), can = lv.lvl >= sl, col = lvCol(lv.lvl);
@@ -547,7 +547,7 @@ function newGameSetup() {
   pop('<div class="row" style="gap:12px;padding-right:26px"><h2 style="margin:0;padding:0">Neues Spiel</h2><div class="lvbox" style="cursor:default"><span class="ln" style="color:' + col + '">Level ' + lv.lvl + '</span>' + bar(lv.pct, 100, col) + '</div></div>' +
     '<label>Dein Verein</label><div class="cpqw"><input id="cpq" placeholder="🔎 Verein suchen …" autocomplete="off" oninput="this.parentNode.classList.toggle(\'has\', !!this.value);cpSearch(this.value)"><button class="qx" type="button" onclick="cpQx()" title="Löschen">✕</button></div><div id="cphits"></div><div id="cpsel"></div>' +
     (can ? '<label>Spielertrainer: Du selbst als Superspieler</label><select id="selfpos"><option value="">Nein, nur Manager</option>' + opts + '</select>' : '<div class="hint">🔒 Ab Manager-Level ' + sl + ' kannst du dich selbst als Superspieler in den Kader holen.</div>') +
-    '<button class="pri" style="width:100%;margin-top:14px" onclick="createGame()">Los geht’s</button>', { white: true, y: 70 });
+    '<div class="row" style="gap:8px;margin-top:14px"><button class="sm" style="flex:0 0 auto" onclick="closePop();modePop()">‹ Zurück</button><button class="pri" style="flex:1" onclick="createGame()">Los geht’s</button></div>', { white: true, y: 70, cls: 'pgl' });
   var mf = $('#demapf') || document.createElement('div'); mf.id = 'demapf'; mf.innerHTML = deMap(); document.body.appendChild(mf);
   var pp = $('#pop'); if (pp && window.innerWidth > 900) { pp.style.left = 'max(16px, calc(50vw - 640px))'; pp.style.transform = 'none'; pp.style.maxWidth = '440px'; }
   cpSel(); cpCounts();

@@ -162,6 +162,12 @@ var IMB = {
     if (lit) [[b.x, b.y], [b.x + b.w, b.y], [b.x, b.y + b.d], [b.x + b.w, b.y + b.d]].forEach(function (c) { var p = K.P(c[0], c[1], 0); K.LI.push('<circle cx="' + p[0] + '" cy="' + p[1] + '" r="3" fill="#7fd3ff"/><circle cx="' + p[0] + '" cy="' + p[1] + '" r="12" fill="url(#imlamp)"/>'); });
     return { g: g, o: o }; }
 };
+// Brücke, wo eine Straße den Fluss kreuzt: Geländer auf beiden Seiten + Schatten am Wasser
+function imBridge(K, cl, r) { var hz = r[4], a0 = hz ? r[1] : r[0], a1 = a0 + (hz ? r[3] : r[2]), lo = 1e9, hi = -1e9;
+  cl.forEach(function (c) { var t = hz ? c[1] : c[0], u = hz ? c[0] : c[1], u0 = hz ? r[0] : r[1], u1 = u0 + (hz ? r[2] : r[3]); if (t > a0 - 2 && t < a1 + 2 && u > u0 && u < u1) { lo = Math.min(lo, u); hi = Math.max(hi, u); } });
+  if (lo > hi) return; lo -= 2.8; hi += 2.8; var L = hi - lo;
+  [[a0 - 0.35, 0], [a1 + 0.05, 1]].forEach(function (e) { var bx = hz ? lo : e[0], by = hz ? e[0] : lo, bw = hz ? L : 0.3, bd = hz ? 0.3 : L; K.O.push([bx + by + (hz ? L : 0.3) + (hz ? 0.3 : L), K.box(bx, by, bw, bd, 0.65, '#cfc8b8', { top: '#e6e0d2', sh: false })]); });
+  K.G.push(hz ? K.rect(lo, a1, L, 0.7, '#2f4f5e') : K.rect(a1, lo, 0.7, L, '#2f4f5e')); }
 function imCross(K, x, y, z) { var p = K.P(x, y, z); return '<g transform="translate(' + p[0].toFixed(1) + ',' + p[1].toFixed(1) + ')"><rect x="-7" y="-2.4" width="14" height="4.8" fill="#d94848"/><rect x="-2.4" y="-7" width="4.8" height="14" fill="#d94848"/></g>'; }
 // Noch nicht gebaut: Fundament mit Bauzaun (kaufbar) bzw. abgesteckte Fläche (gesperrt); im Bau: Rohbau mit Kran
 function imPlot(K, b, st) { var g = K.rect(b.x - 0.4, b.y - 0.4, b.w + 0.8, b.d + 0.8, st === 'lk' ? '#7f9461' : '#a48b67'), o = '';
@@ -184,10 +190,10 @@ function imSite(K, b, lit) { var g = K.rect(b.x - 0.8, b.y - 0.8, b.w + 1.6, b.d
 /* ---------- Layouts: Gebäude-ID → Grundfläche + Art */
 var IMLAY = {
   campus: { W: 44, D: 34, seed: 7, feat: 'river',
-    b: { aplatz: [2, 1.2, 12, 8, 'pitch'], agym: [17, 2.2, 5, 6.2, 'glass'], jzentrum: [22.5, 1.2, 7.6, 5.2, 'center'], internat: [34, 1.4, 7, 6.4, 'brick'], bushalt: [18.4, 11.4, 2.4, 0.8, 'bus'], astadion: [-0.5, 18, 15, 14, 'arena'], ubahn: [16.4, 17.4, 3.4, 2.2, 'ubahn'], sprachschule: [32, 17.2, 6.4, 4.4, 'lang'] },
+    b: { aplatz: [2, 1.2, 12, 8, 'pitch'], agym: [17, 2.2, 5, 6.2, 'glass'], jzentrum: [23.4, -7.2, 6.4, 4.8, 'center'], internat: [34, 1.4, 7, 6.4, 'brick'], bushalt: [18.4, 11.4, 2.4, 0.8, 'bus'], astadion: [-0.5, 18, 15, 14, 'arena'], ubahn: [-8.2, 19.4, 3.4, 2.2, 'ubahn'], sprachschule: [32, 17.2, 6.4, 4.4, 'lang'] },
     roads: [[-3, 13, 50, 2.2, 1], [30.6, -3, 2, 16, 0], [15.4, 15.2, 2, 22, 0]], lots: [[21, 9.4, 8.6, 3]], park: [21, 17, 9, 10],
     lamps: [[0, 12.6], [5, 12.6], [12, 12.6], [18, 12.6], [24, 12.6], [30, 12.6], [36, 12.6], [42, 12.6], [17.8, 20], [17.8, 26], [33, 6], [33, 10]],
-    links: [[-1, 12.2, 'Vereinsgelände', 'verein', 1], [41, 15.9, 'Med. Abteilung', 'med', 0]] },
+    links: [[-4.5, 9.4, 'Vereinsgelände', 'verein', 1], [54, 21.6, 'Med. Abteilung', 'med', 0]] },
   verein: { W: 44, D: 34, seed: 11, feat: 'highway',
     b: { parkplatz: [1.5, 1.5, 10, 6.5, 'parking'], bus: [2, 9, 6, 2.2, 'teambus'], geschaeftsstelle: [16, 2, 4.5, 4.5, 'office'], fitnessraum: [23, 2, 5, 4.4, 'glass'], indoor: [31, 1, 10, 7, 'hall'], vereinsheim2: [17, 17, 6, 4.5, 'clubhouse'], kabinen2: [17, 24.5, 6.5, 2.6, 'lowblock'], tplatz2: [29.5, 16.6, 12, 7, 'pitch'], bauhof: [33, 26.4, 8, 3.4, 'depot'] },
     deco: { sportpark: [1.5, 17, 12.5, 9] },
@@ -211,7 +217,7 @@ function imScene(cfg) {
   if (Ly.feat === 'highway') { K.G.push(K.rect(-E, 31, W0 + 2 * E, 3.6, '#4f5254') + K.rect(-E, 30.6, W0 + 2 * E, 0.4, '#b9b4a6') + K.rect(-E, 34.6, W0 + 2 * E, 0.4, '#b9b4a6')); for (i = -E; i < W0 + E; i += 2) K.G.push(K.line([i, 32.8], [i + 1, 32.8], '#e8e3cf', 1.4));
     for (var wx = -E; wx < W0 + E; wx += 3) K.O.push([wx + 3 + 30.45, K.box(wx, 30.2, 3, 0.25, 1.0, '#7f8a76', { sh: false })]); // Lärmschutzwand in Stücken, damit die Tiefe stimmt var sg = K.P(30, 30.3, 1.0), sg2 = K.P(30, 30.3, 3.2); K.O.push([61, '<line x1="' + sg[0] + '" y1="' + sg[1] + '" x2="' + sg2[0] + '" y2="' + sg2[1] + '" stroke="#5b6470" stroke-width="2"/><rect x="' + (sg2[0] - 24) + '" y="' + (sg2[1] - 18) + '" width="48" height="17" rx="3" fill="#1f5fb0" stroke="#fff" stroke-width="1.2"/><text x="' + sg2[0] + '" y="' + (sg2[1] - 5.5) + '" text-anchor="middle" font-size="9.5" font-weight="800" fill="#fff" font-family="Arial">A 565</text>']);
     ['#8c2f2f', '#d8d6d0', '#2f4a6b', '#4a4d50', '#c9c0a8', '#6b2b2b'].forEach(function (c, k) { var cx = -14 + k * 11, cy = k % 2 ? 31.4 : 33; K.O.push([cx + cy + 2.4, K.car(cx, cy, c)]); }); occ.push([-E, 29.8, W0 + E, 35.5]); }
-  (Ly.roads || []).forEach(function (r) { r = r.slice(); if (r[4]) { if (r[0] <= 0) { r[2] += r[0] + E; r[0] = -E; } if (r[0] + r[2] >= W0 - 3) r[2] = W0 + E - r[0]; } else { if (r[1] <= 0) { r[3] += r[1] + E; r[1] = -E; } if (r[1] + r[3] >= D0 - 3) r[3] = (Ly.feat === 'highway' ? 30.2 : D0 + E) - r[1]; } K.road(r[0], r[1], r[2], r[3], r[4]); occ.push([r[0] - 0.6, r[1] - 0.6, r[0] + r[2] + 0.6, r[1] + r[3] + 0.6]); });
+  (Ly.roads || []).forEach(function (r) { r = r.slice(); if (r[4]) { if (r[0] <= 0) { r[2] += r[0] + E; r[0] = -E; } if (r[0] + r[2] >= W0 - 3) r[2] = W0 + E - r[0]; } else { if (r[1] <= 0) { r[3] += r[1] + E; r[1] = -E; } if (r[1] + r[3] >= D0 - 3) r[3] = (Ly.feat === 'highway' ? 30.2 : D0 + E) - r[1]; } K.road(r[0], r[1], r[2], r[3], r[4]); if (cl) imBridge(K, cl, r); occ.push([r[0] - 0.6, r[1] - 0.6, r[0] + r[2] + 0.6, r[1] + r[3] + 0.6]); });
   (Ly.lots || []).forEach(function (r) { var g = K.rect(r[0], r[1], r[2], r[3], '#62666a'); for (var k = 0; k * 1.05 < r[2]; k++) g += K.line([r[0] + k * 1.05 + 0.2, r[1]], [r[0] + k * 1.05 + 0.2, r[1] + r[3] * 0.5], '#dcd8cb', 1); K.G.push(g); ['#8c2f2f', '#2f4a6b', '#4a4d50', '#2f5a46'].forEach(function (c, k) { K.O.push([r[0] + r[1] + 3, K.car(r[0] + 0.3 + k * 2.1, r[1] + 0.15, c, 1)]); }); occ.push([r[0] - 0.5, r[1] - 0.5, r[0] + r[2] + 0.5, r[1] + r[3] + 0.5]); });
   if (Ly.park) { var pk = Ly.park; K.G.push(K.rect(pk[0], pk[1], pk[2], pk[3], '#64844a')); K.path([[pk[0], pk[1] + pk[3] * 0.3], [pk[0] + pk[2] * 0.35, pk[1] + pk[3] * 0.35], [pk[0] + pk[2] * 0.55, pk[1] + pk[3] * 0.6], [pk[0] + pk[2], pk[1] + pk[3] * 0.75]]);
     if (cfg.map === 'campus') { K.path([[pk[0] + 4.5, pk[1]], [pk[0] + 4.8, pk[1] + 3], [pk[0] + 5, pk[1] + 6], [pk[0] + 5.6, pk[1] + pk[3]]]); K.G.push(K.poly(K.ell(pk[0] + 6.6, pk[1] + 3.2, 2, 1.4), '#a99a72') + K.poly(K.ell(pk[0] + 6.6, pk[1] + 3.2, 1.7, 1.15), '#5f8ba2')); }
@@ -237,7 +243,7 @@ function imScene(cfg) {
     K.O.push([b.x + b.w + b.y + b.d, '<g class="yo ' + st + '"' + hv + '>' + (r.o || '') + '</g>']);
     if (r.crane) K.O.push([b.x + b.y + b.d + 0.6, '<g class="yo ' + st + '"' + hv + '>' + r.crane + '</g>']);
     if (st === 'bld' && isFlat) { var ce = K.P(b.x + b.w / 2, b.y + b.d / 2, 0.6); K.O.push([b.x + b.w + b.y + b.d + 0.1, '<g class="yo bld"' + hv + '><text x="' + ce[0] + '" y="' + ce[1] + '" text-anchor="middle" font-size="20">🚧</text></g>']); }
-    var lx = b.x + b.w / 2, ly = b.y + b.d + (L0[4] === 'bus' ? 2.2 : 1.1);
+    var top = cfg.map === 'campus' && /^(aplatz|agym|jzentrum|internat)$/.test(q[0]), lx = b.x + b.w / 2, ly = top ? b.y - 1.6 : b.y + b.d + (L0[4] === 'bus' ? 2.2 : 1.1); /* obere Reihe: Schild über dem Gebäude */
     K.L.push(imLabel(K, lx, ly, q[1], st, cfg.sub(q[0], st), bv && bv.lv ? bv.lv : 0, cfg.fn + "('" + q[0] + "',1)", cfg.fn + "('" + q[0] + "')", bv));
   });
   // Laternen + Bäume (Laternen können durch ein Event ausfallen)

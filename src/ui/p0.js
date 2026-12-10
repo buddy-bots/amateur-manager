@@ -1,4 +1,4 @@
-var LITE = !!(window.matchMedia && (matchMedia('(pointer:coarse)').matches || (navigator.maxTouchPoints > 0 && !matchMedia('(hover:hover)').matches))); if (LITE) document.documentElement.classList.add('lite');
+var LITE = !!(window.matchMedia && (matchMedia('(pointer:coarse)').matches || (navigator.maxTouchPoints > 0 && !matchMedia('(hover:hover)').matches))); try { var _pf = (JSON.parse(localStorage.getItem('svwm_set') || '{}') || {}).perf; if (_pf === 'sd' || _pf === 'hd') LITE = _pf === 'sd'; } catch (e) { } /* Einstellung „Performance“ überschreibt die Geräte-Erkennung */ if (LITE) document.documentElement.classList.add('lite');
 /* ===================================================================== Server-Anbindung (Supabase)
  * Login (E-Mail, Google, Passwort vergessen), Datenbank-Zugriffe und Spiel-Server.
  * Ohne externe Bibliothek: alles über die offizielle REST-Schnittstelle.

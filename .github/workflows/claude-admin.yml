@@ -1,0 +1,58 @@
+name: Claude Admin-Auftrag
+
+# Gestartet vom Claude-Fenster im Admin (Server-Funktion → repository_dispatch).
+# Ausweis gegenüber der Server-Funktion ist das einmalige Auftrags-Token aus dem Payload.
+on:
+  repository_dispatch:
+    types: [claude-admin]
+
+concurrency:
+  group: claude-admin
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  actions: write
+  pages: write
+  id-token: write
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    env:
+      CW_JOB: ${{ github.event.client_payload.job }}
+      CW_TOK: ${{ github.event.client_payload.tok }}
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      PROJECT_REF: wnzrakcsfwxsckrucfan
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Token verbergen
+        run: echo "::add-mask::$CW_TOK"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Git einrichten
+        run: |
+          git config user.name "Claude (Admin-Fenster)"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+      - name: Auftrag holen
+        run: node tools/claude-job.mjs fetch
+      - name: Backup-Branch
+        run: |
+          V=$(node -p "require('./package.json').engineVersion")
+          git push -q origin HEAD:refs/heads/backup-$V-auftrag-$CW_JOB || true
+      - name: Claude
+        id: claude
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          prompt: "Lies die Datei /tmp/auftrag.md und folge den Anweisungen darin genau."
+          claude_args: '--allowedTools "Bash,Read,Write,Edit,MultiEdit,Glob,Grep,TodoWrite" --max-turns 150'
+      - name: Antwort senden
+        if: always()
+        run: node tools/claude-job.mjs done "${{ steps.claude.outputs.execution_file }}" "${{ steps.claude.outcome }}"

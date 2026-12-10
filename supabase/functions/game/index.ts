@@ -245,7 +245,7 @@ async function refAdmin(add: string, label: string, me = '') {
 
 // ---------------------------------------------------------------- Admin: Server-Anbieter
 // Schlüssel liegen nur in public.server_keys (kein Zugriff für Browser-Rollen); zurück gehen nur Hinweise (letzte 4 Zeichen) und abgerufene Zahlen.
-const SV_PROV = ['supabase', 'railway', 'resend'];
+const SV_PROV = ['supabase', 'railway', 'resend', 'github'];
 const SV_ORG = 'prgsznhqzoacwnqctkoo', SV_REF = 'wnzrakcsfwxsckrucfan';
 async function svFetch(url: string, init: RequestInit = {}) {
   const r = await fetch(url, { ...init, signal: AbortSignal.timeout(10_000) });
@@ -404,6 +404,72 @@ async function mailSend(userId: string, body: any) {
   if (!sent) throw new HttpError(502, 'Resend: ' + err);
   return { ok: true, sent, failed, to: to.length <= 50 ? to : [], from: k.from };
 }
+// ---------- Admin › Claude-Fenster (nur der Inhaber): Entwurf, Mail an die eigene Login-Adresse, Auftrag an Claude über GitHub Actions
+const CW_OWNER = '3609dcec-6835-4b7a-920a-ea30c61ac93c';
+const CW_REPO = 'buddy-bots/amateur-manager';
+const sha = async (s: string) => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))).map((b) => b.toString(16).padStart(2, '0')).join('');
+async function cwList(uid: string) {
+  const { data } = await admin.from('claude_items').select('id, kind, text, mode, status, stage, reply, read, run_secs, tokens, created_at, updated_at').eq('user_id', uid).order('created_at', { ascending: true }).limit(300);
+  const wk = Date.now() - 7 * 864e5, W = (data || []).filter((x: any) => x.kind === 'claude' && new Date(x.created_at).getTime() > wk);
+  return { ok: true, items: data || [], week: { runs: W.length, secs: W.reduce((n: number, x: any) => n + (x.run_secs || 0), 0), tokens: W.reduce((n: number, x: any) => n + (x.tokens || 0), 0) } };
+}
+async function cwOp(uid: string, op: string, body: any) {
+  if (uid !== CW_OWNER) throw new HttpError(403, 'Diese Funktion ist nur für den Inhaber.');
+  const txt = String(body.text ?? '').slice(0, 20000);
+  if (op === 'cwList') return await cwList(uid);
+  if (op === 'cwDraft') { // genau ein Entwurf pro Nutzer
+    const { data: d } = await admin.from('claude_items').select('id').eq('user_id', uid).eq('kind', 'draft').maybeSingle();
+    if (d) await admin.from('claude_items').update({ text: txt, updated_at: new Date().toISOString() }).eq('id', d.id); else await admin.from('claude_items').insert({ user_id: uid, kind: 'draft', text: txt });
+    return { ok: true };
+  }
+  if (op === 'cwRead') { await admin.from('claude_items').update({ read: true }).eq('user_id', uid).eq('id', +body.id || 0); return { ok: true }; }
+  if (!txt.trim()) throw new HttpError(400, 'Erst etwas schreiben.');
+  const clearDraft = () => admin.from('claude_items').update({ text: '' }).eq('user_id', uid).eq('kind', 'draft');
+  if (op === 'cwMail') {
+    const k = await mailKey(); const e = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' } as any)[c]);
+    const to = (await admin.auth.admin.getUserById(uid)).data?.user?.email; if (!to) throw new HttpError(400, 'Keine Login-Adresse gefunden.');
+    const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: k.H, body: JSON.stringify({ from: 'Amateur Manager <' + k.from + '>', to: [to], subject: 'Admin-Notiz: ' + txt.trim().split('\n')[0].slice(0, 60), text: txt, html: '<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.5;white-space:pre-wrap">' + e(txt) + '</div>' }) });
+    if (!r.ok) throw new HttpError(502, 'Resend: ' + ((await r.json().catch(() => ({}))).message || r.status));
+    await admin.from('claude_items').insert({ user_id: uid, kind: 'mail', text: txt, status: 'done' }); await clearDraft();
+    return { ok: true };
+  }
+  if (op === 'cwRun') {
+    const mode = body.mode === 'direct' ? 'direct' : body.mode === 'clarify' ? 'clarify' : '';
+    if (!mode) throw new HttpError(400, 'Bitte „Direkt umsetzen“ oder „Erst klären“ wählen.');
+    const { data: gk } = await admin.from('server_keys').select('key').eq('provider', 'github').maybeSingle();
+    if (!gk?.key) throw new HttpError(400, 'Kein GitHub-Schlüssel hinterlegt (Admin › Server › GitHub).');
+    const { data: busy } = await admin.from('claude_items').select('id').eq('kind', 'claude').in('status', ['queued', 'running']).gt('created_at', new Date(Date.now() - 3600e3).toISOString()).limit(1);
+    if (busy?.length) throw new HttpError(409, 'Ein Auftrag läuft gerade noch – bitte warten, bis er fertig ist.');
+    const tok = crypto.randomUUID() + crypto.randomUUID();
+    const { data: it, error } = await admin.from('claude_items').insert({ user_id: uid, kind: 'claude', text: txt, mode, status: 'queued', stage: 'gestartet', tok_hash: await sha(tok) }).select('id').single();
+    if (error) throw new HttpError(500, error.message);
+    if (mode === 'direct') { const { data: S } = await admin.from('saves').select('user_id, state'); if (S?.length) await admin.from('saves_backup').insert(S.map((x: any) => ({ label: 'vor Claude-Auftrag #' + it.id, user_id: x.user_id, state: x.state }))); } // Backup der Spielstände
+    const r = await fetch('https://api.github.com/repos/' + CW_REPO + '/dispatches', { method: 'POST', headers: { Authorization: 'Bearer ' + gk.key, Accept: 'application/vnd.github+json', 'User-Agent': 'AmateurManagerAdmin', 'Content-Type': 'application/json' }, body: JSON.stringify({ event_type: 'claude-admin', client_payload: { job: it.id, tok } }) });
+    if (!r.ok) { const m = (await r.json().catch(() => ({}))).message || r.status; await admin.from('claude_items').update({ status: 'error', stage: null, tok_hash: null, reply: 'GitHub hat den Start abgelehnt: ' + m }).eq('id', it.id); throw new HttpError(502, 'GitHub: ' + m); }
+    await clearDraft();
+    return { ok: true, id: it.id };
+  }
+  throw new HttpError(400, 'Unbekannte Aktion.');
+}
+// Vom GitHub-Lauf aufgerufen (ohne Login): Ausweis ist das einmalige Token des Auftrags
+async function cwJob(body: any) {
+  const id = +body.job || 0, tok = String(body.tok || '');
+  const { data: it } = await admin.from('claude_items').select('*').eq('id', id).eq('kind', 'claude').maybeSingle();
+  if (!it || !tok || !it.tok_hash || it.tok_hash !== await sha(tok) || it.status === 'done' || it.status === 'error') throw new HttpError(403, 'Auftrag unbekannt oder schon beendet.');
+  const a = String(body.action || '');
+  if (a === 'fetch') {
+    await admin.from('claude_items').update({ status: 'running', stage: 'arbeitet', updated_at: new Date().toISOString() }).eq('id', id);
+    const { data: H } = await admin.from('claude_items').select('id, text, mode, reply, created_at').eq('user_id', it.user_id).eq('kind', 'claude').lt('id', id).order('id', { ascending: false }).limit(12);
+    return { ok: true, id, text: it.text, mode: it.mode, history: (H || []).reverse() };
+  }
+  if (a === 'stage') { await admin.from('claude_items').update({ stage: String(body.stage || '').slice(0, 40), updated_at: new Date().toISOString() }).eq('id', id); return { ok: true }; }
+  if (a === 'done' || a === 'fail') {
+    await admin.from('claude_items').update({ status: a === 'done' ? 'done' : 'error', stage: null, reply: String(body.reply || (a === 'fail' ? 'Der Lauf ist abgebrochen.' : '')).slice(0, 30000), run_secs: Math.max(0, Math.round(+body.secs || 0)) || null, tokens: Math.max(0, Math.round(+body.tokens || 0)) || null, tok_hash: null, updated_at: new Date().toISOString() }).eq('id', id);
+    return { ok: true };
+  }
+  throw new HttpError(400, 'Unbekannte Aktion.');
+}
+async function svGithub(key: string) { const r = await fetch('https://api.github.com/repos/' + CW_REPO, { headers: { Authorization: 'Bearer ' + key, Accept: 'application/vnd.github+json', 'User-Agent': 'AmateurManagerAdmin' } }); if (!r.ok) throw new Error('GitHub-Schlüssel ungültig (' + r.status + ')'); return { usage: [] }; }
 // Admin › Partner: Firmen-Vorschläge aus OpenStreetMap – Gebiet erst über Nominatim als Rechteck bestimmen (viel leichter als eine Gebietssuche), dann Overpass im Rechteck
 async function osmSuche(name: string, land: boolean, sel: string) {
   if (!name || name.length > 80 || !sel || sel.length > 900 || !/^(nwr\[[^;]{1,160}\]\(area\.a\);)+$/.test(sel)) throw new HttpError(400, 'Ungültige Anfrage.');
@@ -473,7 +539,7 @@ async function svAdmin(op: string, body: any) {
     const res: Record<string, any> = {};
     await Promise.all((data || []).map(async (r: any) => {
       const base = { hint: '…' + String(r.key).slice(-4), keyAt: r.updated_at };
-      try { res[r.provider] = { ...base, ok: true, ...(r.provider === 'supabase' ? await svSupabase(r.key) : r.provider === 'railway' ? await svRailway(r.key) : await svResend(r.key, String(plans.resend || ''))) }; }
+      try { res[r.provider] = { ...base, ok: true, ...(r.provider === 'supabase' ? await svSupabase(r.key) : r.provider === 'railway' ? await svRailway(r.key) : r.provider === 'github' ? await svGithub(r.key) : await svResend(r.key, String(plans.resend || ''))) }; }
       catch (e) { res[r.provider] = { ...base, ok: false, err: (e as Error).message }; }
     }));
     try { res.ionos = await svIonos(); } catch (_e) { /* optional */ }
@@ -738,6 +804,7 @@ async function handle(req: Request, userId: string, body: any) {
     await admin.from('profiles').update({ signup_src: src }).eq('id', userId).is('signup_src', null); return { ok: true }; }
   if (op === 'refMission') return await refMission(userId, profile, String(body.k || ''));
   if (op === 'srvKeySet' || op === 'srvUsage') { if (!profile.is_admin) throw new HttpError(403, 'Nur für Admins.'); return await svAdmin(op, body); }
+  if (op.startsWith('cw')) return await cwOp(userId, op, body);
   if (op === 'mailInfo') { if (!profile.is_admin) throw new HttpError(403, 'Nur für Admins.'); return await mailInfo(); }
   if (op === 'mailSend') { if (!profile.is_admin) throw new HttpError(403, 'Nur für Admins.'); return await mailSend(userId, body); }
   if (op === 'osmSuche') { if (!profile.is_admin) throw new HttpError(403, 'Nur für Admins.'); return await osmSuche(String(body.name || ''), !!body.land, String(body.sel || '')); }
@@ -860,6 +927,7 @@ Deno.serve(async (req) => {
       else { const { data: au } = await admin.auth.getUser(token); const { data: pr } = au?.user ? await admin.from('profiles').select('is_admin').eq('id', au.user.id).maybeSingle() : { data: null }; if (!pr?.is_admin) throw new HttpError(403, 'Nur für Admins.'); }
       return reply(req, await ligenImport(ref));
     }
+    if (body.op === 'cwJob') return reply(req, await cwJob(body));
     const { data: auth } = await admin.auth.getUser(token);
     if (!auth?.user) throw new HttpError(401, 'Bitte neu einloggen.');
     return reply(req, await handle(req, auth.user.id, body));

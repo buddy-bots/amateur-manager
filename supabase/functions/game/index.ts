@@ -357,49 +357,65 @@ async function svOwn(plan: string) {
     ['Edge-Function-Aufrufe', Number(o.fn_calls) || 0, pro ? 2000000 : 500000, '', fnNote],
   ] };
 }
-// Admin › Mailings: E-Mails über Resend verschicken (Schlüssel aus server_keys). Jede Mail einzeln adressiert – niemand sieht andere Empfänger.
-async function mailSend(userId: string, body: any) {
-  const g = String(body.group || ''), sub = String(body.subject || '').trim().slice(0, 150), txt = String(body.text || '').trim().slice(0, 20000);
-  if (!['me', 'list', 'tester', 'dev', 'all'].includes(g) || !sub || !txt) throw new HttpError(400, 'Betreff, Text und Empfänger angeben.');
-  if (g === 'all' && body.confirm !== true) throw new HttpError(400, 'Versand an alle bitte bestätigen.');
+// Admin › Mailings: E-Mails über Resend verschicken (Schlüssel aus server_keys).
+// Mehrere Empfänger: BCC = je 50 Empfänger unsichtbar in einer Mail; ohne BCC sehen sich alle (max. 50). Gruppen gehen immer per BCC.
+async function mailKey() {
   const { data: kr } = await admin.from('server_keys').select('key').eq('provider', 'resend').maybeSingle();
   if (!kr?.key) throw new HttpError(400, 'Kein Resend-Schlüssel hinterlegt (Admin › Server).');
   const H = { Authorization: 'Bearer ' + kr.key, 'Content-Type': 'application/json' };
   const dom = await fetch('https://api.resend.com/domains', { headers: H }).then((r) => r.json()).catch(() => ({}));
   const d = (dom.data || []).find((x: any) => x.status === 'verified');
   if (!d) throw new HttpError(400, 'Bei Resend ist keine bestätigte Domain eingerichtet.');
+  return { key: kr.key, H, from: 'info@' + d.name };
+}
+async function mailInfo() { const k = await mailKey(); const u = await svResend(k.key, 'free').catch(() => ({ usage: [] })); return { ok: true, from: k.from, reply: 'kontakt@amateur-manager.de', usage: (u as any).usage || [] }; }
+async function mailSend(userId: string, body: any) {
+  const g = String(body.group || ''), sub = String(body.subject || '').trim().slice(0, 150), txt = String(body.text || '').trim().slice(0, 20000);
+  const sig = String(body.sig || '').trim().slice(0, 1000), foot = String(body.foot ?? '').trim().slice(0, 1000), img = /^https:\/\/[^\s"<>]{5,400}$/.test(String(body.img || '')) ? String(body.img) : '';
+  if (!['me', 'list', 'tester', 'dev', 'all'].includes(g) || !sub || !txt) throw new HttpError(400, 'Betreff, Text und Empfänger angeben.');
+  if (g === 'all' && body.confirm !== true) throw new HttpError(400, 'Versand an alle bitte bestätigen.');
+  const att = (Array.isArray(body.att) ? body.att : []).slice(0, 5).map((a: any) => ({ filename: String(a.filename || 'Anhang').replace(/[\\/:*?"<>|]/g, '_').slice(0, 100), content: String(a.content || '') })).filter((a: any) => /^[A-Za-z0-9+/=]+$/.test(a.content));
+  if (att.reduce((n: number, a: any) => n + a.content.length, 0) > 5.5e6) throw new HttpError(400, 'Anhänge zusammen höchstens ca. 4 MB.');
+  const k = await mailKey();
   const mailOf = async (id: string) => (await admin.auth.admin.getUserById(id)).data?.user?.email || '';
   const ok = (m: string) => /^[^\s@,;<>]+@[^\s@,;<>]+\.[a-z]{2,}$/i.test(m);
-  let to: string[] = [];
-  if (g === 'me') to = [await mailOf(userId)];
-  else if (g === 'list') to = String(body.to || '').split(/[\s,;]+/).map((x) => x.trim().toLowerCase()).filter(ok).slice(0, 50);
+  let to: string[] = String(body.to || '').split(/[\s,;]+/).map((x) => x.trim().toLowerCase()).filter(ok).slice(0, 200);
+  if (g === 'me') to.push(await mailOf(userId));
   else if (g === 'tester' || g === 'dev') { const { data } = await admin.from('team_flags').select('user_id').eq(g === 'dev' ? 'devmode' : 'tester', true); for (const r of data || []) to.push(await mailOf(r.user_id)); }
-  else for (let p = 1; p <= 10; p++) { const { data } = await admin.auth.admin.listUsers({ page: p, perPage: 1000 }); const U = data?.users || []; U.forEach((u: any) => { if (u.email && u.email_confirmed_at) to.push(u.email); }); if (U.length < 1000) break; } // shortcut: max. 10.000 Empfänger, danach in Etappen
+  else if (g === 'all') for (let p = 1; p <= 10; p++) { const { data } = await admin.auth.admin.listUsers({ page: p, perPage: 1000 }); const U = data?.users || []; U.forEach((u: any) => { if (u.email && u.email_confirmed_at) to.push(u.email); }); if (U.length < 1000) break; } // shortcut: max. 10.000 Empfänger, danach in Etappen
   to = [...new Set(to.filter(ok))];
   if (!to.length) throw new HttpError(400, 'Keine Empfänger gefunden.');
+  const bcc = g === 'tester' || g === 'dev' || g === 'all' || body.bcc !== false;
+  if (!bcc && to.length > 50) throw new HttpError(400, 'Ohne BCC höchstens 50 Empfänger.');
   const e = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' } as any)[c]);
-  const html = '<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.55;color:#1d2620;max-width:560px">' + txt.split(/\n{2,}/).map((p) => '<p>' + e(p).replace(/\n/g, '<br>').replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1">$1</a>') + '</p>').join('') + '<hr style="border:0;border-top:1px solid #dde3de;margin:24px 0 12px"><p style="font-size:12px;color:#7b867e">Amateur Manager · amateur-manager.de<br>Du bekommst diese E-Mail, weil du bei Amateur Manager registriert bist. Fragen? Antworte einfach auf diese Mail.</p></div>';
-  let sent = 0, failed = 0;
-  for (let i = 0; i < to.length; i += 100) {
-    const batch = to.slice(i, i + 100).map((m) => ({ from: 'Amateur Manager <info@' + d.name + '>', reply_to: 'kontakt@amateur-manager.de', to: [m], subject: sub, html, text: txt + '\n\n—\nAmateur Manager · amateur-manager.de' }));
-    const r = await fetch('https://api.resend.com/emails/batch', { method: 'POST', headers: H, body: JSON.stringify(batch) });
-    if (r.ok) sent += batch.length; else { failed += batch.length; if (!sent && i === 0) throw new HttpError(502, 'Resend: ' + ((await r.json().catch(() => ({}))).message || r.status)); }
+  const para = (t: string) => t.split(/\n{2,}/).map((p) => '<p>' + e(p).replace(/\n/g, '<br>').replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1">$1</a>') + '</p>').join('');
+  const html = '<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.55;color:#1d2620;max-width:560px">' + para(txt) +
+    (sig || img ? '<table cellpadding="0" cellspacing="0" style="margin-top:18px"><tr>' + (img ? '<td style="padding-right:12px;vertical-align:top"><img src="' + e(img) + '" width="44" height="44" alt="" style="border-radius:10px;display:block"></td>' : '') + '<td style="vertical-align:top;font-size:14px;color:#3a463e">' + e(sig).replace(/\n/g, '<br>') + '</td></tr></table>' : '') +
+    (foot ? '<hr style="border:0;border-top:1px solid #dde3de;margin:24px 0 12px"><p style="font-size:12px;color:#7b867e">' + e(foot).replace(/\n/g, '<br>') + '</p>' : '') + '</div>';
+  const plain = txt + (sig ? '\n\n' + sig : '') + (foot ? '\n\n—\n' + foot : '');
+  const base = { from: 'Amateur Manager <' + k.from + '>', reply_to: 'kontakt@amateur-manager.de', subject: sub, html, text: plain, ...(att.length ? { attachments: att } : {}) };
+  const groups: string[][] = []; for (let i = 0; i < to.length; i += 50) groups.push(to.slice(i, i + 50));
+  let sent = 0, failed = 0, err = '';
+  for (const grp of groups) {
+    const msg = bcc ? (grp.length === 1 ? { ...base, to: grp } : { ...base, to: [k.from], bcc: grp }) : { ...base, to: grp };
+    const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: k.H, body: JSON.stringify(msg) });
+    if (r.ok) sent += grp.length; else { failed += grp.length; err = (await r.json().catch(() => ({}))).message || String(r.status); }
   }
-  return { ok: true, sent, failed, from: 'info@' + d.name };
+  if (!sent) throw new HttpError(502, 'Resend: ' + err);
+  return { ok: true, sent, failed, to: to.length <= 50 ? to : [], from: k.from };
 }
 // Admin › Partner: Firmen-Vorschläge aus OpenStreetMap – Gebiet erst über Nominatim als Rechteck bestimmen (viel leichter als eine Gebietssuche), dann Overpass im Rechteck
 async function osmSuche(name: string, land: boolean, sel: string) {
   if (!name || name.length > 80 || !sel || sel.length > 900 || !/^(nwr\[[^;]{1,160}\]\(area\.a\);)+$/.test(sel)) throw new HttpError(400, 'Ungültige Anfrage.');
   const UA = { 'User-Agent': 'AmateurManagerAdmin/1.0 (kontakt@amateur-manager.de)', 'Accept-Language': 'de' };
   const tf = async (u: string, init: RequestInit, ms: number) => { const c = new AbortController(); const t = setTimeout(() => c.abort(), ms); try { return await fetch(u, { ...init, signal: c.signal }); } finally { clearTimeout(t); } };
-  const g = await tf('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=de&q=' + encodeURIComponent((land ? '' : 'Landkreis ') + name + ', Deutschland'), { headers: UA }, 10000).then((r) => r.json()).catch(() => []);
-  let bb = g && g[0] && g[0].boundingbox; if (!bb && !land) bb = (await tf('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=de&q=' + encodeURIComponent(name + ', Deutschland'), { headers: UA }, 10000).then((r) => r.json()).catch(() => []))?.[0]?.boundingbox;
-  if (!bb) throw new HttpError(404, 'Gebiet „' + name + '“ nicht gefunden.');
-  const box = [bb[0], bb[2], bb[1], bb[3]].map((x: string) => (+x).toFixed(4)).join(',');
-  const q = '[out:json][timeout:25];(' + sel.replace(/\(area\.a\)/g, '(' + box + ')') + ');out tags center 300;';
+  // Gebiet direkt als OSM-Verwaltungsgrenze (Land = admin_level 4, Kreis = 6) – kein Nominatim mehr (blockt Server-Anfragen)
+  const nm = name.replace(/["\\]/g, ''), rx = nm.replace(/[.*+?^${}()|[\]]/g, '\\$&');
+  const area = land ? 'area["boundary"="administrative"]["admin_level"="4"]["name"="' + nm + '"]->.a;' : 'area["boundary"="administrative"]["admin_level"="6"]["name"~"^(Kreis |Landkreis |Rhein-Kreis |Städteregion |Region )?' + rx + '"]->.a;';
+  const q = '[out:json][timeout:50];' + area + '(' + sel + ');out tags center 300;';
   const srv = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
-  let last = '';
-  for (const u of srv) { try { const r = await tf(u, { method: 'POST', headers: { ...UA, 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'data=' + encodeURIComponent(q) }, 28000); const t = await r.text(); if (!r.ok) { last = 'Fehler ' + r.status; continue; } const j = JSON.parse(t); return { ok: true, elements: j.elements || [] }; } catch (e) { last = String((e as Error).message || e).slice(0, 60); } }
+  let last = ''; const t0 = Date.now();
+  for (const u of srv) { if (Date.now() - t0 > 80000) break; try { const r = await tf(u, { method: 'POST', headers: { ...UA, 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'data=' + encodeURIComponent(q) }, 55000); const t = await r.text(); if (!r.ok) { last = 'Fehler ' + r.status; continue; } const j = JSON.parse(t); if (j.remark && /error|timed out/i.test(j.remark) && !(j.elements || []).length) { last = 'Zeitüberschreitung'; continue; } return { ok: true, elements: j.elements || [] }; } catch (e) { last = String((e as Error).message || e).slice(0, 60); } }
   throw new HttpError(503, 'OpenStreetMap antwortet gerade nicht (' + last + ').');
 }
 // Admin › Marketing: öffentliche Kanaldaten (YouTube-Kanalseite, Instagram-Vorschau) für die Kanal-Analyse
@@ -722,6 +738,7 @@ async function handle(req: Request, userId: string, body: any) {
     await admin.from('profiles').update({ signup_src: src }).eq('id', userId).is('signup_src', null); return { ok: true }; }
   if (op === 'refMission') return await refMission(userId, profile, String(body.k || ''));
   if (op === 'srvKeySet' || op === 'srvUsage') { if (!profile.is_admin) throw new HttpError(403, 'Nur für Admins.'); return await svAdmin(op, body); }
+  if (op === 'mailInfo') { if (!profile.is_admin) throw new HttpError(403, 'Nur für Admins.'); return await mailInfo(); }
   if (op === 'mailSend') { if (!profile.is_admin) throw new HttpError(403, 'Nur für Admins.'); return await mailSend(userId, body); }
   if (op === 'osmSuche') { if (!profile.is_admin) throw new HttpError(403, 'Nur für Admins.'); return await osmSuche(String(body.name || ''), !!body.land, String(body.sel || '')); }
   if (op === 'kanalAnalyse') { if (!profile.is_admin) throw new HttpError(403, 'Nur für Admins.'); return await kanalDaten(String(body.ch || ''), String(body.name || '')); }
@@ -832,7 +849,7 @@ Deno.serve(async (req) => {
   if (req.method !== 'POST') return reply(req, { error: 'Nur POST.' }, 405);
   try {
     const text = await req.text();
-    if (text.length > 100_000) throw new HttpError(413, 'Anfrage zu groß.');
+    if (text.length > (text.length < 6_000_000 && /"op":"mailSend"\}$/.test(text) ? 6_000_000 : 100_000)) throw new HttpError(413, 'Anfrage zu groß.'); // Mailings dürfen Anhänge mitschicken
     const body = JSON.parse(text || '{}');
     if (body.op === 'handoffClaim') return reply(req, await handoffClaim(String(body.code || '')));
     const token = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');

@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>/* Handy: Seite wie am PC in 1600 px Breite aufbauen und verkleinert anzeigen – Zoomen bleibt möglich */(function(){try{if(Math.min(screen.width,screen.height)<700){document.querySelector('meta[name=viewport]').setAttribute('content','width=1600, viewport-fit=cover');}}catch(e){}})();</script>
 <script>/* Tablet/Handy: aufwendige Effekte abschalten, damit es flüssig läuft */ try { if (window.matchMedia && matchMedia('(pointer:coarse)').matches) document.documentElement.classList.add('lowfx'); } catch (e) {}</script>
 <script>/* Handy: im Spiel gleiche Ansicht wie Tablet/PC – einfach reinzoomen; Startseite bleibt handyoptimiert */ window.amVP = function (game) { try { var w = Math.min(screen.width, screen.height); if (w >= 700) return; var m = document.querySelector('meta[name=viewport]'), c = game ? 'width=1300, viewport-fit=cover' : 'width=device-width, initial-scale=1, viewport-fit=cover'; if (m.getAttribute('content') !== c) m.setAttribute('content', c); } catch (e) {} };</script>
 <link rel="manifest" href="/manifest.webmanifest">

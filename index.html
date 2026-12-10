@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>/* Handy: Seite wie am PC in 1600 px Breite aufbauen und verkleinert anzeigen – Zoomen bleibt möglich */(function(){try{if(Math.min(screen.width,screen.height)<700){document.querySelector('meta[name=viewport]').setAttribute('content','width=1600, viewport-fit=cover');}}catch(e){}})();</script>
 <script>/* Tablet/Handy: aufwendige Effekte abschalten, damit es flüssig läuft */ try { if (window.matchMedia && matchMedia('(pointer:coarse)').matches) document.documentElement.classList.add('lowfx'); } catch (e) {}</script>
 <script>/* Handy: im Spiel gleiche Ansicht wie Tablet/PC – einfach reinzoomen; Startseite bleibt handyoptimiert */ window.amVP = function (game) { try { var w = Math.min(screen.width, screen.height); if (w >= 700) return; var m = document.querySelector('meta[name=viewport]'), c = game ? 'width=1300, viewport-fit=cover' : 'width=device-width, initial-scale=1, viewport-fit=cover'; if (m.getAttribute('content') !== c) m.setAttribute('content', c); } catch (e) {} };</script>
 <link rel="manifest" href="/manifest.webmanifest">
@@ -933,8 +934,8 @@ body.hasmbar #tabs{display:none!important}
 <div class="wrap" id="app"></div>
 <div id="layer"></div>
 <div id="fxl"></div>
-<script src="engine.js?v=27.5.0"></script>
-<script>var HANDOFF = '', TITLEURL = '', PUBURL = '', VERSION = 'Betaphase · v27.5.0', ENGVER = '27.5.0', PHASE = 'Betaphase';</script>
+<script src="engine.js?v=27.5.1"></script>
+<script>var HANDOFF = '', TITLEURL = '', PUBURL = '', VERSION = 'Betaphase · v27.5.1', ENGVER = '27.5.1', PHASE = 'Betaphase';</script>
 <script>
 
 var LITE = !!(window.matchMedia && (matchMedia('(pointer:coarse)').matches || (navigator.maxTouchPoints > 0 && !matchMedia('(hover:hover)').matches))); try { var _pf = (JSON.parse(localStorage.getItem('svwm_set') || '{}') || {}).perf; if (_pf === 'sd' || _pf === 'hd') LITE = _pf === 'sd'; } catch (e) { } /* Einstellung „Performance“ überschreibt die Geräte-Erkennung */ if (LITE) document.documentElement.classList.add('lite');
@@ -2205,7 +2206,7 @@ function render(keepScroll) { try { amVP(true); } catch (e) {} try { mbarInit();
   var on = document.querySelector('#tabs button.on'); if (on) { var nv = $('#tabs'); nv.scrollLeft = Math.max(0, on.offsetLeft - nv.clientWidth / 2 + on.clientWidth / 2); }
 }
 /* ---------- Handy: Leiste unten mit Symbolen + Auswahl von unten (bleibt beim Reinzoomen gleich groß) */
-function isPhone() { return Math.min(screen.width, screen.height) < 700; }
+function isPhone() { return false; } /* Handy zeigt dieselbe Oberfläche wie am PC (verkleinert, zoombar) – keine eigene Menüleiste unten */
 var MBAR = [['home', '🏠', 'Übersicht'], ['senioren', '👕', 'Team'], ['jugendG', '🌱', 'Academy'], ['vereinG', '🏟️', 'Verein'], ['finanzen', '💶', 'Finanzen'], ['more', '☰', 'Mehr']];
 function mbarInit() { if (!isPhone() || !S || $('#mbar')) { mbarSync(); return; }
   var b = document.createElement('div'); b.id = 'mbar'; b.innerHTML = MBAR.map(function (m) { return '<button data-m="' + m[0] + '"><i>' + m[1] + '</i><span>' + m[2] + '</span></button>'; }).join('');

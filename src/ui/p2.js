@@ -88,7 +88,7 @@ function render(keepScroll) { try { amVP(true); } catch (e) {} try { mbarInit();
   var on = document.querySelector('#tabs button.on'); if (on) { var nv = $('#tabs'); nv.scrollLeft = Math.max(0, on.offsetLeft - nv.clientWidth / 2 + on.clientWidth / 2); }
 }
 /* ---------- Handy: Leiste unten mit Symbolen + Auswahl von unten (bleibt beim Reinzoomen gleich groß) */
-function isPhone() { return Math.min(screen.width, screen.height) < 700; }
+function isPhone() { return false; } /* Handy zeigt dieselbe Oberfläche wie am PC (verkleinert, zoombar) – keine eigene Menüleiste unten */
 var MBAR = [['home', '🏠', 'Übersicht'], ['senioren', '👕', 'Team'], ['jugendG', '🌱', 'Academy'], ['vereinG', '🏟️', 'Verein'], ['finanzen', '💶', 'Finanzen'], ['more', '☰', 'Mehr']];
 function mbarInit() { if (!isPhone() || !S || $('#mbar')) { mbarSync(); return; }
   var b = document.createElement('div'); b.id = 'mbar'; b.innerHTML = MBAR.map(function (m) { return '<button data-m="' + m[0] + '"><i>' + m[1] + '</i><span>' + m[2] + '</span></button>'; }).join('');

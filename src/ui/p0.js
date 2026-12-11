@@ -195,15 +195,16 @@ var API = {
   apiWaSync: function (tok, since) {
     since = Number(since) || 0; var iso = new Date(since).toISOString(), me = SESSION.user.id;
     var q1 = rest('wa_messages?select=id,from_user,to_user,body,read_at,created_at&or=' + encodeURIComponent('(created_at.gt."' + iso + '",read_at.is.null)') + '&order=created_at.asc&limit=500');
-    var q2 = rest('feedback_tickets?select=id,ticket_no,message,answer,answered_at,answer_read_at,created_at&user_id=eq.' + me + '&order=created_at.asc&limit=200'); // nur eigene Tickets (Admin sieht sonst alle)
+    var q2 = rest('feedback_tickets?select=id,ticket_no,message,answer,answered_at,answer_read_at,created_at,category,ack_at&user_id=eq.' + me + '&order=created_at.asc&limit=200'); // nur eigene Tickets (Admin sieht sonst alle)
     var q3 = Promise.all([rest('dev_polls?select=id,question,kind,options,created_at&target=eq.callup&closed=is.false&order=created_at.asc&limit=50'), rest('dev_poll_answers?select=poll_id,answer,created_at&user_id=eq.' + me)]).catch(function () { return [[], []]; }); // Umfragen vom Entwickler
     return Promise.all([q1, q2, Object.keys(WA_NAMES).length ? null : managers(), q3]).then(function (a) { if ((a[0] || []).some(function (m) { return !WA_NAMES[m.from_user] || !WA_NAMES[m.to_user]; })) return managers().then(function () { return a; }); return a; }).then(function (a) {
       var out = [];
       (a[0] || []).forEach(function (m) { var mine = m.from_user === me, ts = Date.parse(m.created_at); if (ts <= since && (mine || m.read_at)) return; out.push({ id: 'w' + m.id, ts: ts, mine: mine, other: WA_NAMES[mine ? m.to_user : m.from_user] || '?', text: m.body, read: !!m.read_at || mine }); });
       (a[1] || []).forEach(function (t) {
         var ts = Date.parse(t.created_at), tk = 'T' + t.ticket_no;
-        if (ts > since) out.push({ id: 'fb' + t.id, ts: ts, mine: true, other: DEV_NAME, text: t.message, read: true, ticket: tk });
-        if (t.answer) { var at = Date.parse(t.answered_at) || ts + 1000; if (at > since || !t.answer_read_at) out.push({ id: 'fa' + t.id, ts: at, mine: false, other: DEV_NAME, text: t.answer, read: !!t.answer_read_at, ticket: tk }); }
+        out.push({ id: 'fb' + t.id, ts: ts, mine: true, other: DEV_NAME, text: t.message, read: true, ticket: tk, cat: t.category, ack: !!t.ack_at && !t.answer }); // immer: „gelesen“ kann sich ändern
+        // Antwort direkt unter dem Ticket (ts + 1), auch wenn inzwischen neue Tickets geschrieben wurden
+        if (t.answer) { var at = Date.parse(t.answered_at) || ts + 1000; if (at > since || !t.answer_read_at) out.push({ id: 'fa' + t.id, ts: ts + 1, at: at, mine: false, other: DEV_NAME, text: t.answer, read: !!t.answer_read_at, ticket: tk }); }
       });
       var P3 = a[3] || [[], []], ans = {}, seen = pollSeen(); (P3[1] || []).forEach(function (x) { ans[x.poll_id] = x; }); POLLS_OPEN = [];
       (P3[0] || []).forEach(function (p) { var ts = Date.parse(p.created_at), A = ans[p.id], opt = p.kind === 'choice' ? (p.options || []) : []; if (!A) POLLS_OPEN.push(p);

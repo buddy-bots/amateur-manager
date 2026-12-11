@@ -853,5 +853,5 @@ function keyGo(next) {
   var c = String(($('#akey') || {}).value || '').replace(/\D/g, ''); if (c.length !== 8) return toast('Der Code hat 8 Ziffern.', true);
   loading(true); game('keyRedeem', { code: c }).then(function () { loading(false); closePop(); toast('✅ Freigeschaltet – viel Spaß!'); if (next === 'load') startLoad(); else startNew(); }).catch(function (x) { loading(false); toast(x.message, true); });
 }
-function keyAsk() { closePop(); if (typeof waOpen === 'function' && TOKEN && S && V && ST.screen === 'game') { waOpen(WA_DEV); setTimeout(function () { var i = $('#watx'); if (i) { i.value = 'Hallo, ich möchte jemanden einladen und bräuchte dafür einen Zugangscode. Für: '; i.focus(); } }, 400); } else toast('Schreib dem Entwickler im Spiel über die Call Up → Entwickler.'); }
+function keyAsk() { closePop(); if (typeof waOpen === 'function' && TOKEN && S && V && ST.screen === 'game') { waOpen(WA_DEV); setTimeout(function () { TK.cat = 'Allgemein'; tkPop('Hallo, ich möchte jemanden einladen und bräuchte dafür einen Zugangscode. Für: '); }, 400); } else toast('Schreib dem Entwickler im Spiel über die Call Up → Entwickler.'); }
 

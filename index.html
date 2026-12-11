@@ -938,8 +938,8 @@ body.hasmbar #tabs{display:none!important}
 <div class="wrap" id="app"></div>
 <div id="layer"></div>
 <div id="fxl"></div>
-<script src="engine.js?v=27.5.13"></script>
-<script>var HANDOFF = '', TITLEURL = '', PUBURL = '', VERSION = 'Betaphase · v27.5.13', ENGVER = '27.5.13', PHASE = 'Betaphase';</script>
+<script src="engine.js?v=27.5.14"></script>
+<script>var HANDOFF = '', TITLEURL = '', PUBURL = '', VERSION = 'Betaphase · v27.5.14', ENGVER = '27.5.14', PHASE = 'Betaphase';</script>
 <script>
 
 var LITE = !!(window.matchMedia && (matchMedia('(pointer:coarse)').matches || (navigator.maxTouchPoints > 0 && !matchMedia('(hover:hover)').matches))); try { var _pf = (JSON.parse(localStorage.getItem('svwm_set') || '{}') || {}).perf; if (_pf === 'sd' || _pf === 'hd') LITE = _pf === 'sd'; } catch (e) { } /* Einstellung „Performance“ überschreibt die Geräte-Erkennung */ if (LITE) document.documentElement.classList.add('lite');
@@ -1139,15 +1139,16 @@ var API = {
   apiWaSync: function (tok, since) {
     since = Number(since) || 0; var iso = new Date(since).toISOString(), me = SESSION.user.id;
     var q1 = rest('wa_messages?select=id,from_user,to_user,body,read_at,created_at&or=' + encodeURIComponent('(created_at.gt."' + iso + '",read_at.is.null)') + '&order=created_at.asc&limit=500');
-    var q2 = rest('feedback_tickets?select=id,ticket_no,message,answer,answered_at,answer_read_at,created_at&user_id=eq.' + me + '&order=created_at.asc&limit=200'); // nur eigene Tickets (Admin sieht sonst alle)
+    var q2 = rest('feedback_tickets?select=id,ticket_no,message,answer,answered_at,answer_read_at,created_at,category,ack_at&user_id=eq.' + me + '&order=created_at.asc&limit=200'); // nur eigene Tickets (Admin sieht sonst alle)
     var q3 = Promise.all([rest('dev_polls?select=id,question,kind,options,created_at&target=eq.callup&closed=is.false&order=created_at.asc&limit=50'), rest('dev_poll_answers?select=poll_id,answer,created_at&user_id=eq.' + me)]).catch(function () { return [[], []]; }); // Umfragen vom Entwickler
     return Promise.all([q1, q2, Object.keys(WA_NAMES).length ? null : managers(), q3]).then(function (a) { if ((a[0] || []).some(function (m) { return !WA_NAMES[m.from_user] || !WA_NAMES[m.to_user]; })) return managers().then(function () { return a; }); return a; }).then(function (a) {
       var out = [];
       (a[0] || []).forEach(function (m) { var mine = m.from_user === me, ts = Date.parse(m.created_at); if (ts <= since && (mine || m.read_at)) return; out.push({ id: 'w' + m.id, ts: ts, mine: mine, other: WA_NAMES[mine ? m.to_user : m.from_user] || '?', text: m.body, read: !!m.read_at || mine }); });
       (a[1] || []).forEach(function (t) {
         var ts = Date.parse(t.created_at), tk = 'T' + t.ticket_no;
-        if (ts > since) out.push({ id: 'fb' + t.id, ts: ts, mine: true, other: DEV_NAME, text: t.message, read: true, ticket: tk });
-        if (t.answer) { var at = Date.parse(t.answered_at) || ts + 1000; if (at > since || !t.answer_read_at) out.push({ id: 'fa' + t.id, ts: at, mine: false, other: DEV_NAME, text: t.answer, read: !!t.answer_read_at, ticket: tk }); }
+        out.push({ id: 'fb' + t.id, ts: ts, mine: true, other: DEV_NAME, text: t.message, read: true, ticket: tk, cat: t.category, ack: !!t.ack_at && !t.answer }); // immer: „gelesen“ kann sich ändern
+        // Antwort direkt unter dem Ticket (ts + 1), auch wenn inzwischen neue Tickets geschrieben wurden
+        if (t.answer) { var at = Date.parse(t.answered_at) || ts + 1000; if (at > since || !t.answer_read_at) out.push({ id: 'fa' + t.id, ts: ts + 1, at: at, mine: false, other: DEV_NAME, text: t.answer, read: !!t.answer_read_at, ticket: tk }); }
       });
       var P3 = a[3] || [[], []], ans = {}, seen = pollSeen(); (P3[1] || []).forEach(function (x) { ans[x.poll_id] = x; }); POLLS_OPEN = [];
       (P3[0] || []).forEach(function (p) { var ts = Date.parse(p.created_at), A = ans[p.id], opt = p.kind === 'choice' ? (p.options || []) : []; if (!A) POLLS_OPEN.push(p);
@@ -2129,7 +2130,7 @@ function keyGo(next) {
   var c = String(($('#akey') || {}).value || '').replace(/\D/g, ''); if (c.length !== 8) return toast('Der Code hat 8 Ziffern.', true);
   loading(true); game('keyRedeem', { code: c }).then(function () { loading(false); closePop(); toast('✅ Freigeschaltet – viel Spaß!'); if (next === 'load') startLoad(); else startNew(); }).catch(function (x) { loading(false); toast(x.message, true); });
 }
-function keyAsk() { closePop(); if (typeof waOpen === 'function' && TOKEN && S && V && ST.screen === 'game') { waOpen(WA_DEV); setTimeout(function () { var i = $('#watx'); if (i) { i.value = 'Hallo, ich möchte jemanden einladen und bräuchte dafür einen Zugangscode. Für: '; i.focus(); } }, 400); } else toast('Schreib dem Entwickler im Spiel über die Call Up → Entwickler.'); }
+function keyAsk() { closePop(); if (typeof waOpen === 'function' && TOKEN && S && V && ST.screen === 'game') { waOpen(WA_DEV); setTimeout(function () { TK.cat = 'Allgemein'; tkPop('Hallo, ich möchte jemanden einladen und bräuchte dafür einen Zugangscode. Für: '); }, 400); } else toast('Schreib dem Entwickler im Spiel über die Call Up → Entwickler.'); }
 
 
 
@@ -5974,6 +5975,8 @@ function waDraw() {
     var ex = el.querySelector('.wachat'); if (ex && ex.getAttribute('data-w') === WA.open) { var mm0 = $('#wamsgs'); if (mm0) { var atB = mm0.scrollTop + mm0.clientHeight >= mm0.scrollHeight - 30; mm0.innerHTML = waMsgsHTML(); if (atB) mm0.scrollTop = mm0.scrollHeight; } waReadOpen(); return; }
     var ms = Object.keys(WA.msgs).map(function (k) { return WA.msgs[k]; }).filter(function (m) { return m.other === WA.open; }).sort(function (a, b) { return a.ts - b.ts; });
     el.innerHTML = '<div class="wachat" data-w="' + esc(WA.open) + '"><div class="row" style="gap:8px;padding:8px 10px;border-bottom:1px solid rgba(0,0,0,.08)"><button class="sm" onclick="WA.open=null;waDraw()">◀</button>' + waAv(WA.open, 30) + '<b class="small" style="flex:1">' + waNm(WA.open) + '</b><button class="sm" title="Favorit" onclick="waFav(\'' + esc(WA.open).replace(/'/g, '') + '\')">' + (waIsFav(WA.open) ? '★' : '☆') + '</button></div><div class="wamsgs" id="wamsgs">' + waMsgsHTML() + '</div><div class="waemo">' + WAEMO.map(function (e) { return '<button type="button" onmousedown="event.preventDefault()" onclick="waEmo(\'' + e + '\')">' + e + '</button>'; }).join('') + '</div><div class="wain"><input id="watx" maxlength="500" placeholder="Nachricht" onkeydown="if(event.key===\'Enter\')waSend()"><button class="pri" onclick="waSend()">➤</button></div></div>';
+    // Entwickler: kein freies Eingabefeld, sondern „Ticket schreiben“ (nur bei offener Umfrage bleibt das Feld für die Antwort)
+    if (WA.open === WA_DEV && !POLLS_OPEN.length) { var tw = el.querySelector('.wain'); if (tw) tw.innerHTML = '<button class="pri" style="flex:1" onclick="tkPop()">✉️ Ticket schreiben</button>'; var em1 = el.querySelector('.waemo'); if (em1) em1.style.display = 'none'; }
     if (WA.open === WA_FL) { var tx0 = $('#watx'); if (tx0 && tx0.parentNode) tx0.parentNode.style.display = 'none'; var em0 = el.querySelector('.waemo'); if (em0) em0.style.display = 'none'; var fb0 = el.querySelector('button[title="Favorit"]'); if (fb0) fb0.style.display = 'none'; }
     var mm = $('#wamsgs'); if (mm) mm.scrollTop = mm.scrollHeight; waReadOpen(); return;
   }
@@ -6002,7 +6005,17 @@ function waDraw() {
 }
 var WAEMO = ['😀', '😂', '😉', '😎', '🤔', '😅', '😡', '😭', '👍', '👎', '👏', '🙏', '💪', '🔥', '⚽', '🏆', '🥅', '🍺', '❤️', '💚', '😏', '🤝'];
 function waEmo(e) { var i = $('#watx'); if (!i) return; var p = i.selectionStart != null ? i.selectionStart : i.value.length; i.value = i.value.slice(0, p) + e + i.value.slice(p); i.focus(); try { i.setSelectionRange(p + e.length, p + e.length); } catch (x) {} }
-function waMsgsHTML() { var hd = waHidden()[WA.open] || 0; var ms = Object.keys(WA.msgs).map(function (k) { return WA.msgs[k]; }).filter(function (m) { return m.other === WA.open && m.ts > hd; }).sort(function (a, b) { return a.ts - b.ts; }); var intro = WA.open === WA_FL ? '<div class="wam flcard" style="max-width:94%" id="fltab">' + flTableHTML() + '</div>' : WA.open === WA_DEV ? '<div class="wam" style="max-width:90%">👋 Hallo! Hier kannst du direkt Feedback geben – Fehler, Ideen, Wünsche. Jede Nachricht ist ein eigenes Ticket, die Antwort kommt hier in den Chat.<span class="wt">Entwickler</span></div>' : ''; return (ms.length || intro) ? intro + ms.map(function (m) { return '<div class="wam ' + (m.mine ? 'me' : '') + '">' + (m.ticket && m.mine ? '<span class="xs" style="opacity:.6;display:block">Ticket ' + esc(m.ticket) + '</span>' : '') + esc(m.text) + '<span class="wt">' + waTime(m.ts) + (m.mine ? (m.pending ? ' 🕓' : ' ✓✓') : '') + '</span></div>'; }).join('') : '<div class="xs" style="text-align:center;color:#667;margin-top:30px">Noch keine Nachrichten – sag Hallo! 👋</div>'; }
+function waMsgsHTML() { var hd = waHidden()[WA.open] || 0; var ms = Object.keys(WA.msgs).map(function (k) { return WA.msgs[k]; }).filter(function (m) { return m.other === WA.open && m.ts > hd; }).sort(function (a, b) { return a.ts - b.ts; }); var intro = WA.open === WA_FL ? '<div class="wam flcard" style="max-width:94%" id="fltab">' + flTableHTML() + '</div>' : WA.open === WA_DEV ? '<div class="wam" style="max-width:90%">👋 Hallo! Hier kannst du direkt Feedback geben – Fehler, Ideen, Wünsche. Tippe unten auf „Ticket schreiben“ und wähle ein Thema – die Antwort erscheint direkt unter deinem Ticket.<span class="wt">Entwickler</span></div>' : ''; return (ms.length || intro) ? intro + ms.map(function (m) { return '<div class="wam ' + (m.mine ? 'me' : '') + '">' + (m.ticket ? '<span class="xs" style="opacity:.6;display:block">' + (m.mine ? 'Ticket ' + esc(m.ticket) + (m.cat ? ' · ' + esc(m.cat) : '') : '↩ Antwort zu Ticket ' + esc(m.ticket)) + '</span>' : '') + esc(m.text) + '<span class="wt">' + (m.ack ? '👀 gelesen · ' : '') + waTime(m.at || m.ts) + (m.mine ? (m.pending ? ' 🕓' : ' ✓✓') : '') + '</span></div>'; }).join('') : '<div class="xs" style="text-align:center;color:#667;margin-top:30px">Noch keine Nachrichten – sag Hallo! 👋</div>'; }
+var TK_CATS = ['Allgemein', 'Senioren', 'Academy', 'Kalender', 'Liga', 'Pokal', 'Events', 'Finanzen', 'Verein', 'Manager', 'Sonstiges'], TK = { cat: 'Allgemein' };
+function tkPop(pre) { TK.cat = TK.cat || 'Allgemein';
+  pop('<h2>✉️ Ticket schreiben</h2><div class="small muted" style="margin:4px 0 10px">Worum geht es? Das hilft beim Beantworten.</div><div class="row" style="flex-wrap:wrap;gap:6px;margin-bottom:12px">' + TK_CATS.map(function (c) { return '<button class="tkcat' + (TK.cat === c ? ' pri' : '') + '" onclick="tkCat(this)">' + c + '</button>'; }).join('') +
+    '</div><textarea id="tktx" maxlength="500" rows="5" style="width:100%" placeholder="Beschreibe Fehler, Idee oder Frage …">' + esc(pre || '') + '</textarea><div class="row" style="gap:8px;justify-content:flex-end;margin-top:12px"><button onclick="closePop()">Abbrechen</button><button class="pri" onclick="tkSend()">Senden ➤</button></div>');
+  setTimeout(function () { var i = $('#tktx'); if (i) i.focus(); }, 50); }
+function tkCat(b) { TK.cat = b.textContent; document.querySelectorAll('.tkcat').forEach(function (x) { x.classList.toggle('pri', x === b); }); }
+function tkSend() { var i = $('#tktx'), t = i ? i.value.replace(/\s+/g, ' ').trim().slice(0, 500) : ''; if (!t) return toast('Bitte eine Nachricht eingeben.', true);
+  var tmp = 'tmp' + Date.now(); WA.msgs[tmp] = { id: tmp, ts: Date.now(), mine: true, other: WA_DEV, text: t, read: true, pending: true, ticket: '…', cat: TK.cat }; closePop(); waDraw();
+  rest('feedback_tickets', { method: 'POST', body: { user_id: SESSION.user.id, message: t, category: TK.cat } }).then(function () { delete WA.msgs[tmp]; toast('Ticket gesendet ✓'); WA.busy = false; waSync(); }, function (e) { delete WA.msgs[tmp]; waDraw(); toast((e && e.message) || 'Ticket nicht gesendet.', true); });
+  try { SND.send(); } catch (e) {} }
 function waHidden() { return (V && V.waHide) || {}; }
 function waDel(n) { act('waHide', { n: n, ts: Date.now() }, { quiet: true, norender: true }); toast('Chat mit ' + n + ' gelöscht.'); waDraw(); }
 function waOpen(n) { WA.open = n; if (n === WA_FL) flTable(); if (ST.tab !== 'manager') { go('manager'); } waDraw(); setTimeout(function () { var w = $('.wa'); if (w) w.scrollIntoView({ behavior: 'smooth', block: 'center' }); var i = $('#watx'); if (i) i.focus(); }, 200); }

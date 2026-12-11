@@ -572,11 +572,11 @@ async function reply(req: Request, body: unknown, status = 200) {
   const headers: Record<string, string> = { ...cors(req.headers.get('Origin')), 'Content-Type': 'application/json' };
   const json = JSON.stringify(body);
   if (json.length > 4096 && (req.headers.get('Accept-Encoding') || '').includes('gzip')) {
-    const stream = new Blob([json]).stream().pipeThrough(new CompressionStream('gzip'));
+    const buf = new Uint8Array(await new Response(new Blob([json]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());
     headers['Content-Encoding'] = 'gzip';
-    return new Response(stream, { status, headers });
+    return Object.assign(new Response(buf, { status, headers }), { _n: buf.length }); // _n: gesendete Bytes für usage_user
   }
-  return new Response(json, { status, headers });
+  return Object.assign(new Response(json, { status, headers }), { _n: json.length });
 }
 
 // Datum in deutscher Zeit (für tägliche Belohnung, nie die Uhr des Geräts)
@@ -937,6 +937,20 @@ function fnCount() {
   const p = admin.rpc('fn_calls_add', { p_n: n }).then(({ error }) => { if (error) FN_N += n; }, () => { FN_N += n; });
   try { (globalThis as any).EdgeRuntime?.waitUntil(p); } catch (_e) { /* läuft auch ohne */ }
 }
+// Datenverkehr je Spieler sammeln und höchstens einmal pro Minute schreiben (wie fnCount)
+const US = new Map<string, { c: number; b: number }>(); let US_AT = Date.now();
+function usageAdd(uid: string, n: number) {
+  const x = US.get(uid) || { c: 0, b: 0 }; x.c++; x.b += n; US.set(uid, x);
+  if (Date.now() - US_AT >= 60_000) usFlush();
+}
+function usFlush() {
+  if (!US.size) return;
+  US_AT = Date.now(); const rows = [...US].map(([u, v]) => ({ u, c: v.c, b: v.b })); US.clear();
+  const back = () => rows.forEach((r) => { const y = US.get(r.u) || { c: 0, b: 0 }; y.c += r.c; y.b += r.b; US.set(r.u, y); });
+  const p = admin.rpc('usage_user_add', { p: rows }).then(({ error }) => { if (error) back(); }, back);
+  try { (globalThis as any).EdgeRuntime?.waitUntil(p); } catch (_e) { /* läuft auch ohne */ }
+}
+addEventListener('beforeunload', usFlush); // Instanz wird beendet: Rest noch schreiben
 Deno.serve(async (req) => {
   fnCount();
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors(req.headers.get('Origin')) });
@@ -957,7 +971,9 @@ Deno.serve(async (req) => {
     if (body.op === 'cwJob') return reply(req, await cwJob(body));
     const { data: auth } = await admin.auth.getUser(token);
     if (!auth?.user) throw new HttpError(401, 'Bitte neu einloggen.');
-    return reply(req, await handle(req, auth.user.id, body));
+    const res = await reply(req, await handle(req, auth.user.id, body));
+    usageAdd(auth.user.id, (res as any)._n || 0);
+    return res;
   } catch (e) {
     const status = e instanceof HttpError ? e.status : 500;
     if (status === 500) console.error(e);

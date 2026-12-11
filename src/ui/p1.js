@@ -739,7 +739,19 @@ function loadSave(id) {
   closePop(); var LD = startLoader('');
   game('load', { saveId: id }).then(function (r) {
     SAVEID = r.saveId; SAVEVER = r.version; JOKER_OK = !!r.joker; try { var cl = document.querySelector('.ldclub'); if (cl && r.state && r.state.club) cl.textContent = r.state.club; var sb = document.querySelector('.ldsub'); if (sb) sb.textContent = 'Willkommen zurück – dein Spielstand wird geladen.'; } catch (e) { }
-    LD.done(function () { enterGame(r.state); });
+    LD.done(function () { try { enterGame(r.state); } catch (e) { loadFail(id, e); } });
+  }).catch(function (x) { LD.abort(); loadFail(id, x); });
+}
+// Spielstand lässt sich nicht öffnen: Grund zeigen, neu laden oder letzten Sicherungspunkt (alle 10 Min.) zurückholen
+function loadFail(id, e) {
+  pop('<h2>⚠️ Spielstand lässt sich nicht öffnen</h2><div class="small" style="margin:8px 0 14px">' + esc((e && e.message) || String(e)) + '<br><br>Versuch es noch einmal. Klappt das nicht, kannst du den letzten automatischen Sicherungspunkt laden (höchstens 10 Minuten alt). Dein jetziger Stand wird vorher aufgehoben.</div>' +
+    '<div class="row" style="gap:8px;justify-content:flex-end"><button onclick="loadSave(\'' + esc(id) + '\')">↻ Neu laden</button><button class="pri" onclick="restoreSave(\'' + esc(id) + '\')">⏪ Sicherungspunkt laden</button></div>');
+}
+function restoreSave(id) {
+  closePop(); var LD = startLoader('');
+  game('restore', { saveId: id }).then(function (r) {
+    SAVEID = r.saveId; SAVEVER = r.version; JOKER_OK = !!r.joker;
+    LD.done(function () { try { enterGame(r.state); toast('Sicherungspunkt von ' + new Date(r.at).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' Uhr geladen.'); } catch (e) { loadFail(id, e); } });
   }).catch(function (x) { LD.abort(); toast(x.message, true); });
 }
 // Hinweis auf neuen Patch – einmal pro Version und Gerät

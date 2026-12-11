@@ -151,7 +151,7 @@ function serverJoker() {
 }
 function reloadGame() {
   if (!SAVEID) return Promise.resolve();
-  return game('load', { saveId: SAVEID }).then(function (j) { SAVEVER = j.version; JOKER_OK = !!j.joker; S = j.state; V = MGR.view(S, D); render(true); toast('Spielstand neu geladen.'); });
+  return game('load', { saveId: SAVEID }).then(function (j) { SAVEVER = j.version; JOKER_OK = !!j.joker; S = j.state; V = MGR.view(S, D); if (S.live && !S.live.done) liveScreen(); else render(true); toast('Spielstand neu geladen.'); });
 }
 var BUSYT = null;
 function busyShow() {

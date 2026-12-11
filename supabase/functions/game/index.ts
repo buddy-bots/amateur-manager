@@ -631,6 +631,23 @@ async function persist(userId: string, saveId: string, S: any, sv: any, extra: R
   return { state: S, version: data.version };
 }
 
+// Sicherungspunkt alle 10 Minuten (nicht mitten im Live-Spiel); die letzten 3 je Spielstand bleiben
+const SNAP_AT = new Map<string, number>();
+async function autoSnap(userId: string, saveId: string, S: any) {
+  if (S.live && !S.live.done) return;
+  const lab = 'auto:' + saveId, now = Date.now();
+  let last = SNAP_AT.get(saveId);
+  if (last === undefined) {
+    const { data } = await admin.from('saves_backup').select('taken_at').eq('label', lab).order('taken_at', { ascending: false }).limit(1).maybeSingle();
+    last = data ? Date.parse(data.taken_at) : 0; SNAP_AT.set(saveId, last);
+  }
+  if (now - last < 10 * 60e3) return;
+  SNAP_AT.set(saveId, now);
+  await admin.from('saves_backup').insert({ label: lab, user_id: userId, state: S });
+  const { data: old } = await admin.from('saves_backup').select('id').eq('label', lab).order('taken_at', { ascending: false }).range(3, 50);
+  if (old && old.length) await admin.from('saves_backup').delete().in('id', old.map((r: any) => r.id));
+}
+
 // Joker verfügbar: Snapshot vom heutigen Spieltag, Spiel vorbei
 function jokerOk(S: any, sv: any) {
   return !!(sv.joker_date && sv.joker_date === S.date && !S.live && (S.jokers || 0) > 0);
@@ -821,6 +838,15 @@ async function handle(req: Request, userId: string, body: any) {
     const S = prepare(sv.state, profile);
     return { saveId, version: sv.version, engineVersion: sv.engine_version, state: S, joker: jokerOk(S, sv) };
   }
+  if (op === 'restore') {
+    const sv = await loadSave(userId, saveId);
+    const { data: bk } = await admin.from('saves_backup').select('state, taken_at').eq('label', 'auto:' + saveId).eq('user_id', userId).order('taken_at', { ascending: false }).limit(1).maybeSingle();
+    if (!bk) throw new HttpError(404, 'Für diesen Spielstand gibt es noch keinen Sicherungspunkt.');
+    // aktuellen Stand vorher aufheben, damit nichts verloren geht
+    await admin.from('saves_backup').insert({ label: 'vor Wiederherstellung:' + saveId, user_id: userId, state: sv.state });
+    const r = await persist(userId, saveId, bk.state, sv, { joker_snap: null, joker_date: null });
+    return { saveId, version: r.version, engineVersion: sv.engine_version, state: prepare(r.state, profile), joker: false, at: bk.taken_at };
+  }
   if (op === 'delete') {
     SAVE_CACHE.delete(saveId);
     const { error } = await admin.from('saves').delete().eq('id', saveId).eq('user_id', userId);
@@ -863,6 +889,7 @@ async function handle(req: Request, userId: string, body: any) {
     await addXp(userId, profile, (S.xpGame || 0) - xpBefore);
     S.xp = Number(profile.xp) || 0;
     const out = await persist(userId, saveId, S, sv, extra);
+    try { await autoSnap(userId, saveId, out.state); } catch (_) { /* Sicherungspunkt ist optional */ }
     await flUpdate(userId, saveId, S);
     if (credit) { const b = { ...(profile.bonus || {}), cr: { j: 0, h: 0 } }; await admin.from('profiles').update({ bonus: b }).eq('id', userId); }
     const jk = extra.joker_snap === undefined && jokerOk(S, sv);

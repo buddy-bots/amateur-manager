@@ -3520,7 +3520,7 @@ var MGR = (function () {
         if (GT.xp) { xp(S, GT.xp); gout.push('+' + GT.xp + ' XP'); } if (GT.cash) { book(S, 'Event-Prämie', GT.cash); gout.push('+' + euro(GT.cash)); } if (GT.jk) { S.jokers = (S.jokers || 0) + GT.jk; gout.push('+' + GT.jk + ' Joker'); } if (GT.hs) { S.hsPts = (S.hsPts || 0) + GT.hs * 0.5; gout.push('+' + GT.hs + ' halbe Sterne'); } if (GT.mc) { skCoin(S, GT.mc, 'Event: ' + (GE.title || '')); gout.push('+' + GT.mc + ' Manager Coins'); } if (GT.fol) { S.follow = (S.follow || 0) + GT.fol; gout.push('+' + GT.fol.toLocaleString('de-DE') + ' Follower'); }
         info = '🎉 ' + GE.title + ': ' + (gout.join(' · ') || 'geschafft!'); break; }
       case 'liveUndo': liveUndo(S); break;
-      case 'instantMatch': { if (S.live && !S.live.done) err('Das Spiel läuft schon.'); liveStart(S, D); liveAutoRun(S, D); break; }
+      case 'instantMatch': { liveStart(S, D); liveAutoRun(S, D); break; } // läuft schon (z. B. nach Absturz): ab hier zu Ende rechnen
       case 'liveAuto': { liveAutoRun(S, D); break; }
       case 'liveClose': { if (S.live && !S.live.done) err('Das Spiel läuft noch.'); S.live = null; break; }
       case 'like': {

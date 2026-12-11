@@ -1115,6 +1115,7 @@ function spTot(n, k) { var L = (SVL.res || {}).supabase || {}, u = (L.ok && L.us
 function spKb(b) { var m = b >= 1048576; return (b / (m ? 1048576 : 1024)).toLocaleString('de-DE', { maximumFractionDigits: m || b < 10240 ? 1 : 0 }) + (m ? ' MB' : ' KB'); }
 // Liste: je Spieler (oben der Durchschnitt) eine Leiste mit dem größten Anteil am Free-Kontingent; aufgeklappt alle Werte
 var SPUO = {};
+function spUsageLoad(btn) { if (btn) { btn.disabled = true; btn.textContent = 'lädt …'; } rpc('admin_usage_user').then(function (r) { SPU = r; spDraw(); toast('Daten aktualisiert ✓'); }).catch(function (e) { toast(e.message, true); if (btn) { btn.disabled = false; btn.textContent = '↻ Daten abrufen'; } }); }
 function spTraffic() { var U = SPU || { users: 0, calls: 0, bytes: 0, rows: [] }, tc = spTot('Edge-Function-Aufrufe') || 1,
     M = [['Edge-Function-Aufrufe', function (c) { return c; }, spTot('Edge-Function-Aufrufe', 2) || 500000, 0],
       ['Egress', function (c, b) { return b; }, (spTot('Egress', 2) || 5) * 1e9, 0],
@@ -1127,7 +1128,7 @@ function spTraffic() { var U = SPU || { users: 0, calls: 0, bytes: 0, rows: [] }
     P = [{ id: 'avg', name: 'Ø pro Spieler (' + nf(U.users) + ' aktiv)', calls: U.calls / n, bytes: U.bytes / n }].concat(((SPST || {}).roles || []).filter(function (x) { return x.tester; }).map(function (x) { var r = (U.rows || []).filter(function (y) { return y.id === x.id; })[0] || { calls: 0, bytes: 0 }; return { id: x.id, name: x.name || '?', calls: r.calls, bytes: r.bytes }; }));
   P.forEach(function (x) { x.v = M.map(function (m) { var v = m[1](x.calls, x.bytes); return { v: v, p: v / m[2] * 100 }; }); x.p = Math.max.apply(null, x.v.map(function (y) { return y.p; })); });
   P = [P[0]].concat(P.slice(1).sort(function (a, b) { return b.p - a.p; }));
-  return '<div class="card"><h3>📶 Datatraffic pro User/M <span class="pill">' + esc(String(U.month || '').split('-').reverse().join('.')) + '</span> <span class="pill">' + (P.length - 1) + ' Spieletester</span></h3>' +
+  return '<div class="card"><h3 style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">📶 Datatraffic pro User/M <span class="pill">' + esc(String(U.month || '').split('-').reverse().join('.')) + '</span> <span class="pill">' + (P.length - 1) + ' Spieletester</span><span style="flex:1"></span><button class="btn ghost sm" onclick="spUsageLoad(this)">↻ Daten abrufen</button></h3>' +
     '<div class="muted small" style="margin:-4px 0 10px">Leiste = größter Anteil am monatlichen Free-Kontingent · antippen für alle Werte · gezählt ab 11.12.2026 · ✎ = anteilig geschätzt</div>' +
     P.map(function (x) { var o = SPUO[x.id];
       return '<div class="sputr' + (x.id === 'avg' ? ' avg' : '') + '"><div class="svb" onclick="SPUO[\'' + x.id + '\']=!SPUO[\'' + x.id + '\'];spDraw()" style="cursor:pointer"><span class="svnm">' + (o ? '▾ ' : '▸ ') + esc(x.name) + '</span><span class="svv">' + spKb(x.bytes) + ' Egress</span><b style="color:' + col(x.p) + '">' + pcs(x.p) + ' %</b><span class="svbar"><i style="width:' + Math.min(100, Math.max(x.p > 0 ? 1 : 0, x.p)).toFixed(1) + '%;background:' + col(x.p) + '"></i></span></div>' +

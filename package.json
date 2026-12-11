@@ -2,7 +2,7 @@
   "name": "amateur-manager",
   "private": true,
   "type": "module",
-  "engineVersion": "27.5.4",
+  "engineVersion": "27.5.5",
   "scripts": {
     "build:engine": "node tools/build-engine.mjs",
     "test": "node tools/test-engine.mjs"

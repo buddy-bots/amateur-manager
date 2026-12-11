@@ -938,8 +938,8 @@ body.hasmbar #tabs{display:none!important}
 <div class="wrap" id="app"></div>
 <div id="layer"></div>
 <div id="fxl"></div>
-<script src="engine.js?v=27.5.7"></script>
-<script>var HANDOFF = '', TITLEURL = '', PUBURL = '', VERSION = 'Betaphase · v27.5.7', ENGVER = '27.5.7', PHASE = 'Betaphase';</script>
+<script src="engine.js?v=27.5.8"></script>
+<script>var HANDOFF = '', TITLEURL = '', PUBURL = '', VERSION = 'Betaphase · v27.5.8', ENGVER = '27.5.8', PHASE = 'Betaphase';</script>
 <script>
 
 var LITE = !!(window.matchMedia && (matchMedia('(pointer:coarse)').matches || (navigator.maxTouchPoints > 0 && !matchMedia('(hover:hover)').matches))); try { var _pf = (JSON.parse(localStorage.getItem('svwm_set') || '{}') || {}).perf; if (_pf === 'sd' || _pf === 'hd') LITE = _pf === 'sd'; } catch (e) { } /* Einstellung „Performance“ überschreibt die Geräte-Erkennung */ if (LITE) document.documentElement.classList.add('lite');
@@ -2240,18 +2240,13 @@ function navClick(gk, btn) {
   document.body.appendChild(dd);
   // Treffer über die Koordinaten bestimmen: iPhone leitet den Tipp teils an das Element unter dem Dropdown weiter
   var hit = function (e) { var X = e.clientX, Y = e.clientY, f = null; if (X == null) return null; [].forEach.call(dd.querySelectorAll('button[data-t]'), function (b) { var q = b.getBoundingClientRect(); if (X >= q.left && X <= q.right && Y >= q.top && Y <= q.bottom) f = b; }); return f; };
-  var done = 0, off = function () { document.removeEventListener('pointerup', onTap, true); document.removeEventListener('click', onTap, true); }, onTap = function (e) { if (done) { if (Date.now() - done < 600) { e.preventDefault(); e.stopPropagation(); } if (e.type === 'click' || Date.now() - done >= 600) off(); return; } /* Klick nach dem Wechsel schlucken */ if (!dd.parentNode) { document.removeEventListener('pointerup', onTap, true); document.removeEventListener('click', onTap, true); return; }
+  var done = 0, off = function () { document.removeEventListener('pointerup', onTap, true); document.removeEventListener('click', onTap, true); }, onTap = function (e) { if (!e.isTrusted) return; /* iPhone-Vibration löst per Skript einen Klick aus – der darf das Dropdown nicht schließen */ if (done) { if (Date.now() - done < 600) { e.preventDefault(); e.stopPropagation(); } if (e.type === 'click' || Date.now() - done >= 600) off(); return; } /* Klick nach dem Wechsel schlucken */ if (!dd.parentNode) { document.removeEventListener('pointerup', onTap, true); document.removeEventListener('click', onTap, true); return; }
     var x = hit(e) || (e.target.closest && e.target.closest('.dd button[data-t]'));
     if (x) { e.preventDefault(); e.stopPropagation(); done = Date.now(); dd.remove(); go(x.getAttribute('data-t')); if (e.type === 'click') off(); return; }
     var q = dd.getBoundingClientRect(); if (e.clientX >= q.left && e.clientX <= q.right && e.clientY >= q.top && e.clientY <= q.bottom) return; /* Rand des Dropdowns: offen lassen */
     if (e.type === 'click') { if (!(e.target.closest && e.target.closest('#tabs button[data-g="' + gk + '"]'))) dd.remove(); off(); } };
   setTimeout(function () { document.addEventListener('pointerup', onTap, true); document.addEventListener('click', onTap, true); }, 0);
-  // shortcut: Fehlersuche iPhone-Dropdown – protokolliert Tipps im Dropdown (max. 15 je Seite), nach der Lösung wieder entfernen
-  if (/iPhone|iPad/.test(navigator.userAgent)) { var q0 = dd.getBoundingClientRect(); ddLog('open ' + gk + ' dd=' + [q0.left, q0.top, q0.width, q0.height].map(Math.round) + ' sc=' + Math.round(window.scrollY) + ' vv=' + (window.visualViewport ? [visualViewport.scale.toFixed(2), Math.round(visualViewport.offsetTop), Math.round(visualViewport.pageTop)] : '-'));
-    ['touchstart', 'touchend', 'pointerdown', 'pointerup', 'click'].forEach(function (ty) { var f = function (e) { if (!document.body.contains(dd) && ty !== 'click') { document.removeEventListener(ty, f, true); return; } var t = e.changedTouches ? e.changedTouches[0] : e, el = e.target, h = t && t.clientX != null ? hit(t) : null; ddLog(ty + ' xy=' + (t ? Math.round(t.clientX) + ',' + Math.round(t.clientY) : '-') + ' tg=' + (el && el.tagName) + '.' + String(el && el.className || '').slice(0, 20) + ' inDD=' + dd.contains(el) + ' hit=' + (h ? h.getAttribute('data-t') : '-') + ' alive=' + document.body.contains(dd)); if (ty === 'click') document.removeEventListener(ty, f, true); }; document.addEventListener(ty, f, true); }); }
 }
-var DDN = 0;
-function ddLog(m) { if (DDN++ >= 15) return; try { fetch(SB.url + '/rest/v1/client_errors', { method: 'POST', headers: { apikey: SB.key, Authorization: 'Bearer ' + SB.key, 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify({ msg: ('DD ' + m).slice(0, 300), src: 'dd', ver: ENGVER }) }).catch(function () {}); } catch (e) {} }
 function imgOf(group, key) { var m = D && D.imgs && D.imgs[group]; var u = m && (m[key] || m[String(key).toLowerCase()]); return u ? (typeof driveImg === 'function' ? driveImg(u, group === 'bg' ? 2000 : 800) : u) : ''; }
 function introSet(k) {
   var b = document.body, bg = $('#introbg');
